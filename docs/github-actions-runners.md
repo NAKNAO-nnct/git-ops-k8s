@@ -8,21 +8,21 @@ runs-on: [self-hosted, x64, linux, large]
 
 Replace `large` with `slim` or `medium` to select another resource profile. The scale set name remains the profile label.
 
-Each runner uses Docker-in-Docker. The runner workspace and Docker image layers share one ephemeral Ceph RBD volume per Pod. Runner and Docker container images, containerd's image cache, logs, and small `emptyDir` volumes still use worker-local storage:
+The `large` and `medium` profiles provide Docker-in-Docker (DIND); `slim` has no Docker daemon or Docker socket. Docker commands in a workflow use the DIND container, while normal shell steps run in the runner container. The runner workspace and, when enabled, Docker image layers share one ephemeral Ceph RBD volume per Pod. Runner and Docker container images, containerd's image cache, logs, and small `emptyDir` volumes still use worker-local storage:
 
-| Scale set | Runner Pod resources | Ceph volume |
-| --- | ---: | ---: |
-| `slim` | 1 CPU / 2 GiB | 10 GiB |
-| `medium` | 4 CPU / 4 GiB | 20 GiB |
-| `large` | 16 CPU / 16 GiB | 50 GiB |
+| Scale set | Runner container | DIND container | Pod total | Docker | Ceph volume |
+| --- | ---: | ---: | ---: | :---: | ---: |
+| `slim` | 500m CPU / 1 GiB | — | 500m CPU / 1 GiB | No | 10 GiB |
+| `medium` | 3 CPU / 2 GiB | 1 CPU / 2 GiB | 4 CPU / 4 GiB | Yes | 20 GiB |
+| `large` | 12 CPU / 12 GiB | 4 CPU / 4 GiB | 16 CPU / 16 GiB | Yes | 50 GiB |
 
-All three profiles use the same `init-dind-externals` startup container to copy the runner's external tools into a volume shared with DIND. It has a 500m CPU request, a 1 CPU limit, and 128 MiB memory.
+The `large` and `medium` profiles use an `init-dind-externals` startup container to copy the runner's external tools into a volume shared with DIND. It has a 500m CPU request, a 1 CPU limit, and 128 MiB memory. The Docker-free `slim` profile omits this container and all DIND socket/data volumes.
 
-The PVC contains separate `work` and `docker` subdirectories mounted with `subPath`, keeping Docker's data directory isolated from the runner workspace. An init container creates both directories and sets `work` ownership to UID/GID 1001; `fsGroup` alone was insufficient on this cluster.
+For `large` and `medium`, the PVC contains separate `work` and `docker` subdirectories mounted with `subPath`, keeping Docker's data directory isolated from the runner workspace. Their init container creates both directories and sets `work` ownership to UID/GID 1001; `fsGroup` alone was insufficient on this cluster. `slim` only creates and mounts the `work` directory.
 
 `minRunners` is zero, so no idle runner Pods are kept. `maxRunners` is intentionally unset; ARC may create a runner for each queued job. This avoids an explicit concurrency cap, but a burst of jobs can still create many Pods and Ceph PVCs. The PVC requests are logical capacity, not a physical reservation. Monitor the Ceph pool and Kubernetes node capacity.
 
-Each worker now has 24 CPU and 32 GiB of memory, so the `large` scale set's 16 CPU / 16 GiB runner fits on a worker. The ephemeral StorageClass uses `WaitForFirstConsumer`, so an unschedulable runner does not provision its RBD volume before a suitable worker is available.
+Each worker now has 24 CPU and 32 GiB of memory, so the `large` Pod's 16 CPU / 16 GiB total fits on a worker. The ephemeral StorageClass uses `WaitForFirstConsumer`, so an unschedulable runner does not provision its RBD volume before a suitable worker is available.
 
 ## GitHub App and Secret
 
@@ -74,7 +74,7 @@ The upstream ARC CRDs exceed the client-side apply annotation limit, so `arc-crd
 
 ## Security
 
-Docker-in-Docker runs a privileged container. Treat jobs on these runners as trusted code: do not route untrusted fork pull requests or other untrusted workflows to them. A compromised job can affect its worker node; use dedicated workers and appropriate repository/workflow controls when practical.
+Docker-in-Docker runs a privileged container in the `large` and `medium` profiles. Treat jobs on these runners as trusted code: do not route untrusted fork pull requests or other untrusted workflows to them. A compromised job can affect its worker node; use dedicated workers and appropriate repository/workflow controls when practical.
 
 ## Verify cleanup
 

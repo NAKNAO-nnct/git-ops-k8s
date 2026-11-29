@@ -101,11 +101,11 @@ spec:
                     mountPath: /home/runner/externals
                 resources:
                   requests:
-                    cpu: "12"
-                    memory: 12Gi
+                    cpu: "4"
+                    memory: 4Gi
                   limits:
-                    cpu: "12"
-                    memory: 12Gi
+                    cpu: "4"
+                    memory: 4Gi
             containers:
               - name: runner
                 image: ghcr.io/actions/actions-runner:latest
@@ -123,11 +123,11 @@ spec:
                     mountPath: /var/run
                 resources:
                   requests:
-                    cpu: "4"
-                    memory: 4Gi
+                    cpu: "12"
+                    memory: 12Gi
                   limits:
-                    cpu: "4"
-                    memory: 4Gi
+                    cpu: "12"
+                    memory: 12Gi
             volumes:
               - name: work
                 ephemeral:

@@ -38,10 +38,9 @@ spec:
                   - -c
                   - |
                     set -eu
-                    mkdir -p /mnt/runner-data/work /mnt/runner-data/docker
+                    mkdir -p /mnt/runner-data/work
                     chown 1001:1001 /mnt/runner-data/work
                     chmod 0775 /mnt/runner-data/work
-                    chmod 0755 /mnt/runner-data/docker
                 securityContext:
                   runAsUser: 0
                 volumeMounts:
@@ -54,73 +53,14 @@ spec:
                   limits:
                     cpu: 50m
                     memory: 64Mi
-              - name: init-dind-externals
-                image: ghcr.io/actions/actions-runner:latest
-                command: ["cp", "-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
-                volumeMounts:
-                  - name: dind-externals
-                    mountPath: /home/runner/tmpDir
-                resources:
-                  requests:
-                    cpu: 500m
-                    memory: 128Mi
-                  limits:
-                    cpu: "1"
-                    memory: 128Mi
-              - name: dind
-                image: docker:dind
-                args:
-                  - dockerd
-                  - --host=unix:///var/run/docker.sock
-                  - --group=$(DOCKER_GROUP_GID)
-                env:
-                  - name: DOCKER_GROUP_GID
-                    value: "123"
-                securityContext:
-                  privileged: true
-                restartPolicy: Always
-                startupProbe:
-                  exec:
-                    command:
-                      - docker
-                      - info
-                  initialDelaySeconds: 0
-                  timeoutSeconds: 10
-                  failureThreshold: 24
-                  periodSeconds: 5
-                volumeMounts:
-                  - name: work
-                    mountPath: /home/runner/_work
-                    subPath: work
-                  - name: work
-                    mountPath: /var/lib/docker
-                    subPath: docker
-                  - name: dind-sock
-                    mountPath: /var/run
-                  - name: dind-externals
-                    mountPath: /home/runner/externals
-                resources:
-                  requests:
-                    cpu: 500m
-                    memory: 1Gi
-                  limits:
-                    cpu: 500m
-                    memory: 1Gi
             containers:
               - name: runner
                 image: ghcr.io/actions/actions-runner:latest
                 command: ["/home/runner/run.sh"]
-                env:
-                  - name: DOCKER_HOST
-                    value: unix:///var/run/docker.sock
-                  - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
-                    value: "120"
                 volumeMounts:
                   - name: work
                     mountPath: /home/runner/_work
                     subPath: work
-                  - name: dind-sock
-                    mountPath: /var/run
                 resources:
                   requests:
                     cpu: 500m
@@ -139,10 +79,6 @@ spec:
                       resources:
                         requests:
                           storage: 10Gi
-              - name: dind-sock
-                emptyDir: {}
-              - name: dind-externals
-                emptyDir: {}
   destination:
     server: https://kubernetes.default.svc
     namespace: arc-runners

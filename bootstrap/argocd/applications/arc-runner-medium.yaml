@@ -101,10 +101,10 @@ spec:
                     mountPath: /home/runner/externals
                 resources:
                   requests:
-                    cpu: "3"
+                    cpu: "1"
                     memory: 2Gi
                   limits:
-                    cpu: "3"
+                    cpu: "1"
                     memory: 2Gi
             containers:
               - name: runner
@@ -123,10 +123,10 @@ spec:
                     mountPath: /var/run
                 resources:
                   requests:
-                    cpu: "1"
+                    cpu: "3"
                     memory: 2Gi
                   limits:
-                    cpu: "1"
+                    cpu: "3"
                     memory: 2Gi
             volumes:
               - name: work
