@@ -51,6 +51,8 @@ spec:
           env:
             - name: REGISTRY_PROXY_REMOTEURL
               value: https://registry-1.docker.io
+            - name: REGISTRY_LOG_LEVEL
+              value: info
             - name: REGISTRY_STORAGE_DELETE_ENABLED
               value: "true"
             - name: OTEL_TRACES_EXPORTER
