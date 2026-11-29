@@ -15,6 +15,10 @@ spec:
         githubConfigUrl: https://github.com/Yamada-Factory
         githubConfigSecret: arc-github-app
         runnerScaleSetName: large
+        scaleSetLabels:
+          - self-hosted
+          - x86
+          - linux
         minRunners: 0
         containerMode: {}
         controllerServiceAccount:

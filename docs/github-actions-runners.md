@@ -1,6 +1,12 @@
 # GitHub Actions self-hosted runners
 
-The `arc-runner-slim`, `arc-runner-medium`, and `arc-runner-large` Applications install organization-level ephemeral runners for `Yamada-Factory` with Actions Runner Controller (ARC) `0.15.1`. Jobs select a profile with `runs-on: slim`, `runs-on: medium`, or `runs-on: large`.
+The `arc-runner-slim`, `arc-runner-medium`, and `arc-runner-large` Applications install organization-level ephemeral runners for `Yamada-Factory` with Actions Runner Controller (ARC) `0.15.1`. Each scale set adds the `self-hosted`, `x86`, and `linux` labels, so jobs can require both the runner type and a resource profile:
+
+```yaml
+runs-on: [self-hosted, x86, linux, large]
+```
+
+Replace `large` with `slim` or `medium` to select another resource profile. The scale set name remains the profile label.
 
 Each runner uses Docker-in-Docker. The runner workspace and Docker image layers share one ephemeral Ceph RBD volume per Pod. Runner and Docker container images, containerd's image cache, logs, and small `emptyDir` volumes still use worker-local storage:
 
@@ -14,7 +20,7 @@ The PVC contains separate `work` and `docker` subdirectories mounted with `subPa
 
 `minRunners` is zero, so no idle runner Pods are kept. `maxRunners` is intentionally unset; ARC may create a runner for each queued job. This avoids an explicit concurrency cap, but a burst of jobs can still create many Pods and Ceph PVCs. The PVC requests are logical capacity, not a physical reservation. Monitor the Ceph pool and Kubernetes node capacity.
 
-The `large` scale set is defined but cannot run on the current workers (8 CPU and about 15.6 GiB allocatable each). Its jobs remain queued until a worker has at least 16 CPU and 16 GiB allocatable. The ephemeral StorageClass uses `WaitForFirstConsumer`, so an unschedulable runner does not provision its RBD volume before a suitable worker is available.
+Each worker now has 24 CPU and 32 GiB of memory, so the `large` scale set's 16 CPU / 16 GiB runner fits on a worker. The ephemeral StorageClass uses `WaitForFirstConsumer`, so an unschedulable runner does not provision its RBD volume before a suitable worker is available.
 
 ## GitHub App and Secret
 
