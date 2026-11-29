@@ -17,7 +17,7 @@ spec:
         runnerScaleSetName: large
         scaleSetLabels:
           - self-hosted
-          - x86
+          - x64
           - linux
         minRunners: 0
         containerMode: {}

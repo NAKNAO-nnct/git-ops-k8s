@@ -1,9 +1,9 @@
 # GitHub Actions self-hosted runners
 
-The `arc-runner-slim`, `arc-runner-medium`, and `arc-runner-large` Applications install organization-level ephemeral runners for `Yamada-Factory` with Actions Runner Controller (ARC) `0.15.1`. Each scale set adds the `self-hosted`, `x86`, and `linux` labels, so jobs can require both the runner type and a resource profile:
+The `arc-runner-slim`, `arc-runner-medium`, and `arc-runner-large` Applications install organization-level ephemeral runners for `Yamada-Factory` with Actions Runner Controller (ARC) `0.15.1`. Each scale set adds the `self-hosted`, `x64`, and `linux` labels, so jobs can require both the runner type and a resource profile:
 
 ```yaml
-runs-on: [self-hosted, x86, linux, large]
+runs-on: [self-hosted, x64, linux, large]
 ```
 
 Replace `large` with `slim` or `medium` to select another resource profile. The scale set name remains the profile label.
