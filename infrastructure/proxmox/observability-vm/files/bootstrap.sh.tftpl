@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update
+apt-get install -y ca-certificates curl gnupg
+
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+. /etc/os-release
+docker_codename="$(sed -n 's/^UBUNTU_CODENAME=//p' /etc/os-release | tr -d '"')"
+if [ -z "$docker_codename" ]; then
+  docker_codename="$(sed -n 's/^VERSION_CODENAME=//p' /etc/os-release | tr -d '"')"
+fi
+printf 'deb [arch=%s signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu %s stable\n' \
+  "$(dpkg --print-architecture)" "$docker_codename" \
+  > /etc/apt/sources.list.d/docker.list
+
+apt-get update
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+systemctl enable --now docker
+
+if ! grep -q '^GF_SECURITY_ADMIN_PASSWORD=' /etc/observability/grafana.env; then
+  grafana_password="$(openssl rand -hex 32)"
+  grafana_secret_key="$(openssl rand -hex 32)"
+  printf 'GF_SECURITY_ADMIN_PASSWORD=%s\nGF_SECURITY_SECRET_KEY=%s\n' \
+    "$grafana_password" "$grafana_secret_key" >> /etc/observability/grafana.env
+  printf '%s\n' "$grafana_password" > /root/grafana-admin-password
+  chmod 0600 /root/grafana-admin-password /etc/observability/grafana.env
+fi
+
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow from ${management_cidr} to any port 22 proto tcp
+ufw allow from ${management_cidr} to any port 3000 proto tcp
+
+for cidr in ${management_cidr} ${ceph_cidr} ${pod_cidr}; do
+  ufw allow from "$cidr" to any port 9090 proto tcp
+  ufw allow from "$cidr" to any port 3100 proto tcp
+done
+
+ufw --force enable
+docker compose --env-file /etc/observability/grafana.env -f /opt/observability/compose.yaml up -d
