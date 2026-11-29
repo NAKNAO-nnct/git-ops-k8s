@@ -61,7 +61,6 @@ The CDK stack creates:
 - A GitHub Actions OIDC role restricted to `Yamada-Factory/comiket-api-v2` on `main`, with push permission only for this repository.
 - A Kubernetes OIDC provider and a pull role restricted to `system:serviceaccount:comiket:api-v2`. The role can pull only `comiket/api-v2` and request ECR global bearer tokens.
 - An ESO role restricted to the `/homelab/kubernetes/` Parameter Store path, including KMS decrypt permission scoped to requests through SSM for that path.
-- A one-time migration role that can write only the 14 listed parameter names and can be assumed only by the temporary migration ServiceAccounts. Remove it after migration.
 
 Record the CDK outputs locally. Configure the target repository's workflow with `permissions: id-token: write` and `contents: read`, then use `GitHubActionsEcrPushRoleArn` with `aws-actions/configure-aws-credentials`. Use `EcrRepositoryUri` as the build/push destination. The role trust permits the `main` branch only.
 
@@ -89,20 +88,13 @@ The ESO CRD schemas exceed the client-side apply annotation size limit, so this 
 
 The ESO service account is annotated with the Parameter Store read role. The `ClusterSecretStore` uses that service account through `auth.jwt.serviceAccountRef`, so do not set a second `provider.aws.role`.
 
-After ESO is healthy, register the temporary migration Application:
+After ESO is healthy, register and manually sync the `aws-secrets` Application:
 
 ```sh
-kubectl apply -f bootstrap/argocd/applications/aws-secrets-migration.yaml
+kubectl apply -f bootstrap/argocd/applications/aws-secrets.yaml
 ```
 
-Manually sync `aws-secrets-migration` in Argo CD and wait for all seven Jobs to complete. Each init container reads only the referenced key from its namespace's existing Secret and writes that value as a `SecureString`; the value is mounted read-only and is not included in command arguments or logs. The migration role is restricted to the parameter names below.
-
-Verify only parameter names and types in Parameter Store; do not read or print values. Once all 14 parameters exist:
-
-1. Remove the migration Application from Argo CD, and delete `bootstrap/argocd/applications/aws-secrets-migration.yaml` and `bootstrap/aws-secrets-migration/`.
-2. Remove the temporary migration role from the CDK stack and deploy the stack again.
-3. Keep the final ClusterSecretStore and ExternalSecrets manifests, then register and manually sync `bootstrap/argocd/applications/aws-secrets.yaml`.
-4. Verify every ExternalSecret is `Ready=True` and compare key names only.
+Manually sync `aws-secrets` in Argo CD. The initial migration to Parameter Store is complete; its temporary Jobs, ServiceAccounts, and IAM role have been removed. Verify all 14 parameter names and types without reading or printing values, then confirm every ExternalSecret is `Ready=True` and compare Kubernetes Secret key names only.
 
 The expected parameter names are:
 
@@ -117,6 +109,6 @@ The expected parameter names are:
 | `ceph-csi-operator-system/csi-rbd-secret` | `/homelab/kubernetes/ceph-csi/rbd-user-id`, `/homelab/kubernetes/ceph-csi/rbd-user-key` |
 | `ceph-csi-operator-system/csi-cephfs-secret` | `/homelab/kubernetes/ceph-csi/cephfs-user-id`, `/homelab/kubernetes/ceph-csi/cephfs-user-key` |
 
-`bootstrap/aws-secrets/externalsecrets.yaml` maps those parameters to the existing Secret names and keys. Verify every `ExternalSecret` reports `Ready=True` and compare key names (not values) before retiring the old `set-*.ps1` Secret-writing scripts. ESO refreshes every hour; after rotating an environment-backed Secret, restart its consuming workload so it reads the new value.
+`bootstrap/aws-secrets/externalsecrets.yaml` maps those parameters to the existing Secret names and keys. ESO refreshes every hour; after rotating a Parameter Store value, restart its consuming workload so it reads the new value.
 
 Secrets created automatically by cert-manager, including ACME account and certificate Secrets, are not included.
