@@ -87,6 +87,8 @@ kubectl apply -f bootstrap/argocd/applications/external-secrets.yaml
 
 The ESO CRD schemas exceed the client-side apply annotation size limit, so this Application uses `ServerSideApply=true`; keep that option enabled.
 
+The ESO service account is annotated with the Parameter Store read role. The `ClusterSecretStore` uses that service account through `auth.jwt.serviceAccountRef`, so do not set a second `provider.aws.role`.
+
 After ESO is healthy, register the temporary migration Application:
 
 ```sh
