@@ -85,6 +85,8 @@ Register and manually sync the pinned ESO chart application:
 kubectl apply -f bootstrap/argocd/applications/external-secrets.yaml
 ```
 
+The ESO CRD schemas exceed the client-side apply annotation size limit, so this Application uses `ServerSideApply=true`; keep that option enabled.
+
 After ESO is healthy, register the temporary migration Application:
 
 ```sh
