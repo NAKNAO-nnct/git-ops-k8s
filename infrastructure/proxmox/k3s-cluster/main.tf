@@ -153,10 +153,13 @@ locals {
         ])
       },
       node.role == "server" ? {
-        "tls-san"            = [var.api_vip]
-        "node-taint"         = ["node-role.kubernetes.io/control-plane=true:NoSchedule"]
-        disable              = ["traefik", "servicelb"]
-        "kube-apiserver-arg" = ["service-account-issuer=${var.service_account_issuer}"]
+        "tls-san"    = [var.api_vip]
+        "node-taint" = ["node-role.kubernetes.io/control-plane=true:NoSchedule"]
+        disable      = ["traefik", "servicelb"]
+        "kube-apiserver-arg" = [
+          "service-account-issuer=${var.service_account_issuer}",
+          "authentication-config=/etc/rancher/k3s/authentication-config.yaml"
+        ]
       } : {},
       node.role == "server" ? {
         "flannel-backend" = "none"
@@ -260,6 +263,12 @@ locals {
           owner       = "root:root"
           permissions = "0600"
           content     = local.k3s_config[name]
+        },
+        {
+          path        = "/etc/rancher/k3s/authentication-config.yaml"
+          owner       = "root:root"
+          permissions = "0600"
+          content     = file("${path.module}/files/oidc-authentication-config.yaml")
         },
         {
           path        = "/etc/rancher/k3s/registries.yaml"

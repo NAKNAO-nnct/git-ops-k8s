@@ -14,9 +14,9 @@ No AWS credentials or secret values belong in this repository. The Parameter Sto
 The Cloudflare Tunnel is remotely managed. In Cloudflare Zero Trust, add a public hostname route:
 
 - Hostname: `k8s-oidc.yamada-factory.uk`
-- Service: `http://localhost:8080`
+- Service: `http://127.0.0.1:8080`
 
-The route reaches the `oidc-proxy` sidecar in each `cloudflared` Pod. That proxy validates TLS to the Kubernetes API using the cluster CA and only allows `GET /.well-known/openid-configuration` and `GET /openid/v1/jwks`; all other paths return 404. Do not route this hostname directly to the Kubernetes API or add a catch-all API route.
+The route reaches the `oidc-proxy` sidecar in each `cloudflared` Pod over IPv4 loopback. `localhost` can resolve to `::1` in the tunnel connector, while the sidecar listens on IPv4. The proxy validates TLS to the Kubernetes API using the cluster CA and only allows `GET /.well-known/openid-configuration` and `GET /openid/v1/jwks`; all other paths return 404. The K3s API servers also allow anonymous authentication only on those two exact paths, and `oidc-public-access.yaml` grants only `get` on them to `system:unauthenticated`. Do not route this hostname directly to the Kubernetes API or add a catch-all API route.
 
 ## K3s node configuration
 
@@ -26,9 +26,10 @@ Cloud-init installs `awscli` and writes the provider files only when a VM is fir
 
 1. Run `tofu fmt -check`, `tofu validate`, and `tofu plan` in `infrastructure/proxmox/k3s-cluster/`. Stop if the plan replaces a VM unexpectedly.
 2. On each node, install AWS CLI v2 using the signed installer procedure in `main.tf` (the AWS signing-key fingerprint is pinned there), install `python3`, and copy the provider script and kubelet provider config from `infrastructure/proxmox/k3s-cluster/files/` to the paths configured in `main.tf`.
-3. Add the configured kubelet arguments to every node. Add `service-account-issuer=https://k8s-oidc.yamada-factory.uk` to the API-server arguments on servers only.
+3. Add the configured kubelet arguments to every node. On each server, copy `files/oidc-authentication-config.yaml` to `/etc/rancher/k3s/authentication-config.yaml` and set both `service-account-issuer=https://k8s-oidc.yamada-factory.uk` and `authentication-config=/etc/rancher/k3s/authentication-config.yaml` in the API-server arguments.
 4. Restart and verify one worker at a time, then restart the three servers one at a time. Confirm the API and all workloads are healthy before proceeding to the next node.
-5. Check the Cloudflare hostname before deploying the AWS stack:
+5. Sync the `cloudflare-tunnel` Argo CD application so the exact-path RBAC grant in `bootstrap/cloudflared/oidc-public-access.yaml` is applied.
+6. Check the Cloudflare hostname before deploying the AWS stack:
 
    ```sh
    curl -fsS https://k8s-oidc.yamada-factory.uk/.well-known/openid-configuration

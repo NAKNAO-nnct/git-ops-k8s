@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - oidc-proxy-config.yaml
+  - oidc-public-access.yaml
