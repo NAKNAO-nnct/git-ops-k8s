@@ -85,6 +85,7 @@ spec:
                       - docker
                       - info
                   initialDelaySeconds: 0
+                  timeoutSeconds: 10
                   failureThreshold: 24
                   periodSeconds: 5
                 volumeMounts:
