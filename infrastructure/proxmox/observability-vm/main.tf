@@ -85,6 +85,18 @@ locals {
         content     = file("${path.module}/files/dashboards/kubernetes-workloads.json")
       },
       {
+        path        = "/opt/observability/dashboards/kubernetes-nodes.json"
+        owner       = "root:root"
+        permissions = "0644"
+        content     = file("${path.module}/files/dashboards/kubernetes-nodes.json")
+      },
+      {
+        path        = "/opt/observability/dashboards/kubernetes-all-jobs.json"
+        owner       = "root:root"
+        permissions = "0644"
+        content     = file("${path.module}/files/dashboards/kubernetes-all-jobs.json")
+      },
+      {
         path        = "/etc/observability/grafana.env"
         owner       = "root:root"
         permissions = "0600"
