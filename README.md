@@ -7,9 +7,11 @@
 ```text
 infrastructure/proxmox/k3s-cluster/  3 K3s server + 3 worker VMs
 infrastructure/proxmox/             generic Cloud-init VM root
+infrastructure/aws/                  AWS CDK stack for ECR, OIDC roles, and SSM access
 bootstrap/argocd/                     Argo CD namespace bootstrap and Application definitions
 bootstrap/cloudflared/                Cloudflare Tunnel connector workload
 bootstrap/ceph-csi/                   Ceph CSI operator and driver resources
+bootstrap/aws-secrets/                External Secrets Operator Parameter Store mappings
 bootstrap/grafana-cloud/              Grafana Cloud Kubernetes Monitoring credentials
 bootstrap/mattermost/                  Mattermost Team Edition sample workload
 docs/                                 Proxmox、network、Cilium、Argo CD 手順
@@ -28,7 +30,8 @@ docs/                                 Proxmox、network、Cilium、Argo CD 手�
 7. Mattermost のサンプル構成は [Mattermost 手順](docs/mattermost.md)に従って Argo CD に登録し、Cloudflare Tunnel に公開できます。
 8. [Grafana Cloud Kubernetes Monitoring](docs/grafana-cloud.md) を設定して、K3s cluster の telemetry を収集できます。
 9. アプリケーションが S3 bucket を filesystem として必要とする場合は、[S3 CSI driver の手順](docs/s3-csi.md)に従って導入できます。
-10. その他のアプリケーションは、実際に運用するものを決めた後に Git repository と Argo CD Application を追加します。
+10. ECR、GitHub Actions OIDC、Kubernetes OIDC、Parameter Store と ESO の連携は [AWS ECR / Parameter Store 手順](docs/aws-ecr-and-parameter-store.md)に従って設定します。
+11. その他のアプリケーションは、実際に運用するものを決めた後に Git repository と Argo CD Application を追加します。
 
 ## 運用上の注意
 

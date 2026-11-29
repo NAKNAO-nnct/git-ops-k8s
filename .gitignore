@@ -13,3 +13,5 @@ secrets/
 kubeconfig
 __pycache__/
 *.pyc
+/infrastructure/aws/cdk.out/
+/infrastructure/aws/dist/

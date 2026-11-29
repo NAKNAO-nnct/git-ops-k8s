@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oidc-proxy-config
+  namespace: cloudflare-tunnel
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      server_tokens off;
+
+      location = /.well-known/openid-configuration {
+        limit_except GET {
+          deny all;
+        }
+        proxy_pass https://kubernetes.default.svc:443;
+        proxy_ssl_server_name on;
+        proxy_ssl_name kubernetes.default.svc;
+        proxy_ssl_trusted_certificate /var/run/kube-root-ca/ca.crt;
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 3;
+        proxy_set_header Host kubernetes.default.svc;
+      }
+
+      location = /openid/v1/jwks {
+        limit_except GET {
+          deny all;
+        }
+        proxy_pass https://kubernetes.default.svc:443;
+        proxy_ssl_server_name on;
+        proxy_ssl_name kubernetes.default.svc;
+        proxy_ssl_trusted_certificate /var/run/kube-root-ca/ca.crt;
+        proxy_ssl_verify on;
+        proxy_ssl_verify_depth 3;
+        proxy_set_header Host kubernetes.default.svc;
+      }
+
+      location / {
+        return 404;
+      }
+    }

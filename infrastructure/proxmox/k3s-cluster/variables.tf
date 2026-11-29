@@ -162,3 +162,14 @@ variable "kube_vip_version" {
   description = "Pinned kube-vip release used for the K3s API virtual IP."
   default     = "v1.3.1"
 }
+
+variable "service_account_issuer" {
+  type        = string
+  description = "Public HTTPS issuer URL for Kubernetes ServiceAccount tokens."
+  default     = "https://k8s-oidc.yamada-factory.uk"
+
+  validation {
+    condition     = can(regex("^https://[^/]+$", var.service_account_issuer))
+    error_message = "service_account_issuer must be an HTTPS origin without a path or trailing slash."
+  }
+}

@@ -147,12 +147,16 @@ locals {
         token       = random_password.k3s_token.result
         "node-ip"   = split("/", var.node_addresses[name].ceph)[0]
         "node-name" = name
+        "kubelet-arg" = concat(node.role == "server" ? ["pod-manifest-path=/var/lib/rancher/k3s/agent/pod-manifests"] : [], [
+          "image-credential-provider-bin-dir=/usr/local/bin",
+          "image-credential-provider-config=/etc/rancher/k3s/credential-provider-config.yaml"
+        ])
       },
       node.role == "server" ? {
-        "tls-san"     = [var.api_vip]
-        "node-taint"  = ["node-role.kubernetes.io/control-plane=true:NoSchedule"]
-        disable       = ["traefik", "servicelb"]
-        "kubelet-arg" = ["pod-manifest-path=/var/lib/rancher/k3s/agent/pod-manifests"]
+        "tls-san"            = [var.api_vip]
+        "node-taint"         = ["node-role.kubernetes.io/control-plane=true:NoSchedule"]
+        disable              = ["traefik", "servicelb"]
+        "kube-apiserver-arg" = ["service-account-issuer=${var.service_account_issuer}"]
       } : {},
       node.role == "server" ? {
         "flannel-backend" = "none"
@@ -177,6 +181,22 @@ locals {
     for name, node in local.nodes : name => <<-SCRIPT
       #!/usr/bin/env bash
       set -euo pipefail
+
+      curl -fsSL https://awscli.amazonaws.com/v2/install.sh -o /tmp/aws-cli-install.sh
+      curl -fsSL https://awscli.amazonaws.com/v2/install.sh.sig -o /tmp/aws-cli-install.sh.sig
+      gpg --batch --import /etc/rancher/k3s/aws-cli-public-key.asc >/dev/null 2>&1
+      aws_cli_key_fingerprint="$(gpg --batch --with-colons --fingerprint A6310ACC4672475C | awk -F: '$1 == "fpr" { print $10; exit }')"
+      if [ "$aws_cli_key_fingerprint" != "FB5DB77FD5C118B80511ADA8A6310ACC4672475C" ]; then
+        echo "AWS CLI installer signing key fingerprint did not match." >&2
+        exit 1
+      fi
+      gpg --batch --verify /tmp/aws-cli-install.sh.sig /tmp/aws-cli-install.sh
+      bash /tmp/aws-cli-install.sh --system
+      rm -f /tmp/aws-cli-install.sh /tmp/aws-cli-install.sh.sig
+      if ! AWS_PAGER="" aws signin create-bearer-token help >/dev/null 2>&1; then
+        echo "The installed AWS CLI does not support Sign-In bearer tokens." >&2
+        exit 1
+      fi
 
       wait_for_api() {
         local url="$1"
@@ -233,7 +253,7 @@ locals {
       manage_etc_hosts    = true
       package_update      = true
       ssh_authorized_keys = [trimspace(var.ssh_public_key)]
-      packages            = ["qemu-guest-agent", "curl", "ca-certificates"]
+      packages            = ["qemu-guest-agent", "curl", "ca-certificates", "gnupg", "unzip", "python3"]
       write_files = [
         {
           path        = "/etc/rancher/k3s/config.yaml"
@@ -246,6 +266,24 @@ locals {
           owner       = "root:root"
           permissions = "0600"
           content     = local.k3s_registries_config
+        },
+        {
+          path        = "/etc/rancher/k3s/credential-provider-config.yaml"
+          owner       = "root:root"
+          permissions = "0644"
+          content     = file("${path.module}/files/ecr-credential-provider.yaml")
+        },
+        {
+          path        = "/usr/local/bin/ecr-credential-provider"
+          owner       = "root:root"
+          permissions = "0755"
+          content     = file("${path.module}/files/ecr_credential_provider.py")
+        },
+        {
+          path        = "/etc/rancher/k3s/aws-cli-public-key.asc"
+          owner       = "root:root"
+          permissions = "0644"
+          content     = file("${path.module}/files/aws-cli-public-key.asc")
         }
       ]
       runcmd = [
