@@ -1,0 +1,692 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ssm-migrate-cloudflare-api-token
+  namespace: cert-manager
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  template:
+    spec:
+      serviceAccountName: ssm-secret-migrator
+      restartPolicy: Never
+      volumes:
+        - name: aws-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token
+        - name: source-api-token
+          secret:
+            secretName: cloudflare-api-token
+            defaultMode: 256
+            items:
+              - key: api-token
+                path: value
+      initContainers:
+        - name: migrate-api-token
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: &awsIdentityEnv
+            - name: AWS_ROLE_ARN
+              value: arn:aws:iam::658322608462:role/KubernetesSecretMigrationRole
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: /var/run/aws-identity/token
+            - name: AWS_ROLE_SESSION_NAME
+              value: ssm-secret-migration
+            - name: AWS_REGION
+              value: ap-northeast-1
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/cloudflare/api-token
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-api-token
+              mountPath: /var/run/source
+              readOnly: true
+      containers:
+        - name: complete
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          args:
+            - --version
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ssm-migrate-cloudflare-tunnel-token
+  namespace: cloudflare-tunnel
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  template:
+    spec:
+      serviceAccountName: ssm-secret-migrator
+      restartPolicy: Never
+      volumes:
+        - name: aws-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token
+        - name: source-tunnel-token
+          secret:
+            secretName: cloudflared
+            defaultMode: 256
+            items:
+              - key: TUNNEL_TOKEN
+                path: value
+      initContainers:
+        - name: migrate-tunnel-token
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: &awsIdentityEnv
+            - name: AWS_ROLE_ARN
+              value: arn:aws:iam::658322608462:role/KubernetesSecretMigrationRole
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: /var/run/aws-identity/token
+            - name: AWS_ROLE_SESSION_NAME
+              value: ssm-secret-migration
+            - name: AWS_REGION
+              value: ap-northeast-1
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/cloudflare/tunnel-token
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-tunnel-token
+              mountPath: /var/run/source
+              readOnly: true
+      containers:
+        - name: complete
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          args:
+            - --version
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ssm-migrate-mattermost-secrets
+  namespace: mattermost
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  template:
+    spec:
+      serviceAccountName: ssm-secret-migrator
+      restartPolicy: Never
+      volumes:
+        - name: aws-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token
+        - name: source-postgres-password
+          secret:
+            secretName: mattermost-db
+            defaultMode: 256
+            items:
+              - key: POSTGRES_PASSWORD
+                path: value
+        - name: source-database-password
+          secret:
+            secretName: mattermost-db
+            defaultMode: 256
+            items:
+              - key: MATTERMOST_DB_PASSWORD
+                path: value
+      initContainers:
+        - name: migrate-postgres-password
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: &awsIdentityEnv
+            - name: AWS_ROLE_ARN
+              value: arn:aws:iam::658322608462:role/KubernetesSecretMigrationRole
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: /var/run/aws-identity/token
+            - name: AWS_ROLE_SESSION_NAME
+              value: ssm-secret-migration
+            - name: AWS_REGION
+              value: ap-northeast-1
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/mattermost/postgres-password
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-postgres-password
+              mountPath: /var/run/source
+              readOnly: true
+        - name: migrate-database-password
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: *awsIdentityEnv
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/mattermost/database-password
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-database-password
+              mountPath: /var/run/source
+              readOnly: true
+      containers:
+        - name: complete
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          args:
+            - --version
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ssm-migrate-grafana-cloud-secrets
+  namespace: monitoring
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  template:
+    spec:
+      serviceAccountName: ssm-secret-migrator
+      restartPolicy: Never
+      volumes:
+        - name: aws-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token
+        - name: source-username
+          secret:
+            secretName: grafana-cloud-credentials
+            defaultMode: 256
+            items:
+              - key: username
+                path: value
+        - name: source-password
+          secret:
+            secretName: grafana-cloud-credentials
+            defaultMode: 256
+            items:
+              - key: password
+                path: value
+      initContainers:
+        - name: migrate-username
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: &awsIdentityEnv
+            - name: AWS_ROLE_ARN
+              value: arn:aws:iam::658322608462:role/KubernetesSecretMigrationRole
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: /var/run/aws-identity/token
+            - name: AWS_ROLE_SESSION_NAME
+              value: ssm-secret-migration
+            - name: AWS_REGION
+              value: ap-northeast-1
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/grafana-cloud/username
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-username
+              mountPath: /var/run/source
+              readOnly: true
+        - name: migrate-password
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: *awsIdentityEnv
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/grafana-cloud/password
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-password
+              mountPath: /var/run/source
+              readOnly: true
+      containers:
+        - name: complete
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          args:
+            - --version
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ssm-migrate-argocd-github-oauth-secret
+  namespace: argocd
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  template:
+    spec:
+      serviceAccountName: ssm-secret-migrator
+      restartPolicy: Never
+      volumes:
+        - name: aws-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token
+        - name: source-client-secret
+          secret:
+            secretName: argocd-github-sso
+            defaultMode: 256
+            items:
+              - key: dex.github.clientSecret
+                path: value
+      initContainers:
+        - name: migrate-client-secret
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: &awsIdentityEnv
+            - name: AWS_ROLE_ARN
+              value: arn:aws:iam::658322608462:role/KubernetesSecretMigrationRole
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: /var/run/aws-identity/token
+            - name: AWS_ROLE_SESSION_NAME
+              value: ssm-secret-migration
+            - name: AWS_REGION
+              value: ap-northeast-1
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/argocd/github-oauth-client-secret
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-client-secret
+              mountPath: /var/run/source
+              readOnly: true
+      containers:
+        - name: complete
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          args:
+            - --version
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ssm-migrate-arc-github-app-secrets
+  namespace: arc-runners
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  template:
+    spec:
+      serviceAccountName: ssm-secret-migrator
+      restartPolicy: Never
+      volumes:
+        - name: aws-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token
+        - name: source-app-id
+          secret:
+            secretName: arc-github-app
+            defaultMode: 256
+            items:
+              - key: github_app_id
+                path: value
+        - name: source-installation-id
+          secret:
+            secretName: arc-github-app
+            defaultMode: 256
+            items:
+              - key: github_app_installation_id
+                path: value
+        - name: source-private-key
+          secret:
+            secretName: arc-github-app
+            defaultMode: 256
+            items:
+              - key: github_app_private_key
+                path: value
+      initContainers:
+        - name: migrate-app-id
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: &awsIdentityEnv
+            - name: AWS_ROLE_ARN
+              value: arn:aws:iam::658322608462:role/KubernetesSecretMigrationRole
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: /var/run/aws-identity/token
+            - name: AWS_ROLE_SESSION_NAME
+              value: ssm-secret-migration
+            - name: AWS_REGION
+              value: ap-northeast-1
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/arc/github-app-id
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-app-id
+              mountPath: /var/run/source
+              readOnly: true
+        - name: migrate-installation-id
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: *awsIdentityEnv
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/arc/github-app-installation-id
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-installation-id
+              mountPath: /var/run/source
+              readOnly: true
+        - name: migrate-private-key
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: *awsIdentityEnv
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/arc/github-app-private-key
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-private-key
+              mountPath: /var/run/source
+              readOnly: true
+      containers:
+        - name: complete
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          args:
+            - --version
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ssm-migrate-ceph-csi-secrets
+  namespace: ceph-csi-operator-system
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1800
+  template:
+    spec:
+      serviceAccountName: ssm-secret-migrator
+      restartPolicy: Never
+      volumes:
+        - name: aws-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: sts.amazonaws.com
+                  expirationSeconds: 3600
+                  path: token
+        - name: source-rbd-user-id
+          secret:
+            secretName: csi-rbd-secret
+            defaultMode: 256
+            items:
+              - key: userID
+                path: value
+        - name: source-rbd-user-key
+          secret:
+            secretName: csi-rbd-secret
+            defaultMode: 256
+            items:
+              - key: userKey
+                path: value
+        - name: source-cephfs-user-id
+          secret:
+            secretName: csi-cephfs-secret
+            defaultMode: 256
+            items:
+              - key: userID
+                path: value
+        - name: source-cephfs-user-key
+          secret:
+            secretName: csi-cephfs-secret
+            defaultMode: 256
+            items:
+              - key: userKey
+                path: value
+      initContainers:
+        - name: migrate-rbd-user-id
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: &awsIdentityEnv
+            - name: AWS_ROLE_ARN
+              value: arn:aws:iam::658322608462:role/KubernetesSecretMigrationRole
+            - name: AWS_WEB_IDENTITY_TOKEN_FILE
+              value: /var/run/aws-identity/token
+            - name: AWS_ROLE_SESSION_NAME
+              value: ssm-secret-migration
+            - name: AWS_REGION
+              value: ap-northeast-1
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/ceph-csi/rbd-user-id
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-rbd-user-id
+              mountPath: /var/run/source
+              readOnly: true
+        - name: migrate-rbd-user-key
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: *awsIdentityEnv
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/ceph-csi/rbd-user-key
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-rbd-user-key
+              mountPath: /var/run/source
+              readOnly: true
+        - name: migrate-cephfs-user-id
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: *awsIdentityEnv
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/ceph-csi/cephfs-user-id
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-cephfs-user-id
+              mountPath: /var/run/source
+              readOnly: true
+        - name: migrate-cephfs-user-key
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          env: *awsIdentityEnv
+          args:
+            - ssm
+            - put-parameter
+            - --name
+            - /homelab/kubernetes/ceph-csi/cephfs-user-key
+            - --type
+            - SecureString
+            - --overwrite
+            - --value
+            - file:///var/run/source/value
+            - --query
+            - Version
+            - --output
+            - text
+            - --no-cli-pager
+          volumeMounts:
+            - name: aws-identity
+              mountPath: /var/run/aws-identity
+              readOnly: true
+            - name: source-cephfs-user-key
+              mountPath: /var/run/source
+              readOnly: true
+      containers:
+        - name: complete
+          image: public.ecr.aws/aws-cli/aws-cli:2.27.41
+          args:
+            - --version

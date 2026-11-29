@@ -13,6 +13,31 @@ const PARAMETER_STORE_PREFIX = "/homelab/kubernetes/";
 const KUBERNETES_PULL_SUBJECT = "system:serviceaccount:comiket:api-v2";
 const EXTERNAL_SECRETS_SUBJECT =
   "system:serviceaccount:external-secrets:external-secrets";
+const SECRET_MIGRATION_SUBJECTS = [
+  "system:serviceaccount:cert-manager:ssm-secret-migrator",
+  "system:serviceaccount:cloudflare-tunnel:ssm-secret-migrator",
+  "system:serviceaccount:mattermost:ssm-secret-migrator",
+  "system:serviceaccount:monitoring:ssm-secret-migrator",
+  "system:serviceaccount:argocd:ssm-secret-migrator",
+  "system:serviceaccount:arc-runners:ssm-secret-migrator",
+  "system:serviceaccount:ceph-csi-operator-system:ssm-secret-migrator",
+];
+const SECRET_MIGRATION_PARAMETERS = [
+  "/homelab/kubernetes/cloudflare/api-token",
+  "/homelab/kubernetes/cloudflare/tunnel-token",
+  "/homelab/kubernetes/mattermost/postgres-password",
+  "/homelab/kubernetes/mattermost/database-password",
+  "/homelab/kubernetes/grafana-cloud/username",
+  "/homelab/kubernetes/grafana-cloud/password",
+  "/homelab/kubernetes/argocd/github-oauth-client-secret",
+  "/homelab/kubernetes/arc/github-app-id",
+  "/homelab/kubernetes/arc/github-app-installation-id",
+  "/homelab/kubernetes/arc/github-app-private-key",
+  "/homelab/kubernetes/ceph-csi/rbd-user-id",
+  "/homelab/kubernetes/ceph-csi/rbd-user-key",
+  "/homelab/kubernetes/ceph-csi/cephfs-user-id",
+  "/homelab/kubernetes/ceph-csi/cephfs-user-key",
+];
 
 export class GitOpsAwsStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: GitOpsAwsStackProps) {
@@ -160,6 +185,34 @@ export class GitOpsAwsStack extends cdk.Stack {
       }),
     );
 
+    const secretMigrationRole = new iam.Role(
+      this,
+      "KubernetesSecretMigrationRole",
+      {
+        roleName: "KubernetesSecretMigrationRole",
+        assumedBy: new iam.WebIdentityPrincipal(
+          kubernetesProvider.openIdConnectProviderArn,
+          {
+            StringEquals: {
+              [`${issuerHost}:aud`]: "sts.amazonaws.com",
+              [`${issuerHost}:sub`]: SECRET_MIGRATION_SUBJECTS,
+            },
+          },
+        ),
+        maxSessionDuration: cdk.Duration.hours(1),
+      },
+    );
+    secretMigrationRole.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ["ssm:PutParameter"],
+        resources: SECRET_MIGRATION_PARAMETERS.map(
+          (parameterName) =>
+            `arn:${cdk.Aws.PARTITION}:ssm:${cdk.Aws.REGION}:` +
+            `${cdk.Aws.ACCOUNT_ID}:parameter${parameterName}`,
+        ),
+      }),
+    );
+
     new cdk.CfnOutput(this, "EcrRepositoryUri", {
       value: repository.repositoryUri,
     });
@@ -171,6 +224,9 @@ export class GitOpsAwsStack extends cdk.Stack {
     });
     new cdk.CfnOutput(this, "ExternalSecretsParameterStoreReadRoleArn", {
       value: externalSecretsRole.roleArn,
+    });
+    new cdk.CfnOutput(this, "KubernetesSecretMigrationRoleArn", {
+      value: secretMigrationRole.roleArn,
     });
     new cdk.CfnOutput(this, "KubernetesOidcProviderArn", {
       value: kubernetesProvider.openIdConnectProviderArn,
