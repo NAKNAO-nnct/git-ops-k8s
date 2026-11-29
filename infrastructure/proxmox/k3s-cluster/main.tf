@@ -158,6 +158,8 @@ locals {
         disable      = ["traefik", "servicelb"]
         "kube-apiserver-arg" = [
           "service-account-issuer=${var.service_account_issuer}",
+          "service-account-issuer=https://kubernetes.default.svc.cluster.local",
+          "service-account-jwks-uri=${var.service_account_issuer}/openid/v1/jwks",
           "authentication-config=/etc/rancher/k3s/authentication-config.yaml"
         ]
       } : {},
