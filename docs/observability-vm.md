@@ -26,11 +26,11 @@ The host firewall permits Grafana and SSH from the management subnet. Prometheus
 
 ## Telemetry routing
 
-The Alloy chart dual-writes metrics and logs to this VM and Grafana Cloud while local ingestion is verified. Grafana Cloud continues to receive traces; the local stack does not include Tempo.
+The Alloy chart dual-writes metrics and selected infrastructure pod logs to this VM and Grafana Cloud while local ingestion is verified. ARC runner pod logs are sent only to local Loki; Grafana Cloud continues to receive traces, while the local stack does not include Tempo.
 
 Grafana provisions the `Kubernetes / Overview` and `Kubernetes / Workloads` dashboards from the files under `infrastructure/proxmox/observability-vm/files/dashboards`. They cover node readiness and CPU/memory, pod health and restarts, namespace and pod resource usage, network traffic, persistent-volume usage, and the logs collected by the Alloy chart. These provide the core cluster and workload views, but do not reproduce Grafana Cloud-only triage, cost, prediction, or alerting features. Cost metrics are disabled, and only the documented infrastructure namespaces have pod logs.
 
-The chart only collects pod logs from `cert-manager`, `kube-system`, `metallb-system`, `monitoring`, and `traefik`; application logs are not included. Kubernetes manifest collection continues to exclude Secret and ConfigMap resources.
+OpenTelemetry pod logs are collected from `cert-manager`, `kube-system`, `metallb-system`, `monitoring`, and `traefik`. A separate Loki pipeline collects `arc-runners` logs locally only. Other application logs are not included. Kubernetes manifest collection continues to exclude Secret and ConfigMap resources.
 
 ## Provisioning and operations
 
