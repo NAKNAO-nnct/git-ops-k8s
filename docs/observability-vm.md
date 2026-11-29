@@ -32,6 +32,6 @@ The chart only collects pod logs from `cert-manager`, `kube-system`, `metallb-sy
 
 ## Provisioning and operations
 
-Create a local `terraform.tfvars` from `terraform.tfvars.example` and set the Proxmox API endpoint, public SSH key, VM ID, node, address, and gateway. The `.tfvars` file and OpenTofu state are ignored by Git. Run `tofu init`, `tofu validate`, `tofu plan`, and `tofu apply` from `infrastructure/proxmox/observability-vm`.
+Create a local `terraform.tfvars` from `terraform.tfvars.example` and set the Proxmox API endpoint, SSH public keys, VM ID, node, address, and gateway. The `.tfvars` file and OpenTofu state are ignored by Git. Run `tofu init`, `tofu validate`, `tofu plan`, and `tofu apply` from `infrastructure/proxmox/observability-vm`.
 
 Cloud-init is a first-boot seed. OpenTofu ignores later changes to the VM's Cloud-init file reference so updating the uploaded snippet cannot recreate the VM, but Cloud-init will not rerun on an already initialized guest. The persistent Docker volumes reside on the VM's Ceph RBD boot disk. Retention limits reduce growth but are not a backup; configure and verify a Proxmox/Ceph backup policy separately. Update the running Compose stack on the VM rather than expecting Cloud-init to rerun.

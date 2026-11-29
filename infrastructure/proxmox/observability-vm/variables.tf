@@ -15,9 +15,9 @@ variable "ssh_private_key_path" {
   default     = "~/.ssh/id_ed25519"
 }
 
-variable "ssh_public_key" {
-  type        = string
-  description = "Public SSH key installed for the ubuntu user."
+variable "ssh_public_keys" {
+  type        = list(string)
+  description = "Public SSH keys installed for the ubuntu user."
 }
 
 variable "node" {

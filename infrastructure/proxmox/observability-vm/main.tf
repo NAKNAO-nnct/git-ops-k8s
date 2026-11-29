@@ -9,10 +9,11 @@ locals {
   address_ip = split("/", var.address)[0]
 
   cloud_init = "#cloud-config\n${yamlencode({
-    hostname         = "monitoring"
-    manage_etc_hosts = true
-    package_update   = true
-    packages         = ["qemu-guest-agent", "ca-certificates", "curl", "gnupg", "ufw"]
+    hostname            = "monitoring"
+    manage_etc_hosts    = true
+    ssh_authorized_keys = var.ssh_public_keys
+    package_update      = true
+    packages            = ["qemu-guest-agent", "ca-certificates", "curl", "gnupg", "ufw"]
     write_files = [
       {
         path        = "/etc/netplan/50-cloud-init.yaml"
@@ -148,7 +149,7 @@ resource "proxmox_virtual_environment_vm" "monitoring" {
 
     user_account {
       username = "ubuntu"
-      keys     = [trimspace(var.ssh_public_key)]
+      keys     = var.ssh_public_keys
     }
   }
 
@@ -158,7 +159,10 @@ resource "proxmox_virtual_environment_vm" "monitoring" {
 
   lifecycle {
     # Cloud-init is only applied at first boot; a new snippet must not replace the VM.
-    ignore_changes = [initialization[0].user_data_file_id]
+    ignore_changes = [
+      initialization[0].user_data_file_id,
+      initialization[0].user_account[0].keys,
+    ]
 
     precondition {
       condition     = cidrsubnet(var.address, 0, 0) == cidrsubnet(var.management_cidr, 0, 0)

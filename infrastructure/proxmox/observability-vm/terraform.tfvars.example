@@ -1,5 +1,5 @@
 proxmox_endpoint = "https://pve.example.invalid:8006/"
-ssh_public_key   = "ssh-ed25519 REPLACE_ME"
+ssh_public_keys  = ["ssh-ed25519 REPLACE_ME"]
 
 node    = "pve01"
 vm_id   = 9400
