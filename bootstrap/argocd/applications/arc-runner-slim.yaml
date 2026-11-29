@@ -72,11 +72,11 @@ spec:
                     subPath: work
                 resources:
                   requests:
-                    cpu: 500m
-                    memory: 1Gi
+                    cpu: "1"
+                    memory: 2Gi
                   limits:
-                    cpu: 500m
-                    memory: 1Gi
+                    cpu: "1"
+                    memory: 2Gi
             volumes:
               - name: work
                 ephemeral:

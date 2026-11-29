@@ -105,11 +105,11 @@ spec:
                     mountPath: /actions-runner/externals
                 resources:
                   requests:
-                    cpu: "1"
-                    memory: 2Gi
+                    cpu: "4"
+                    memory: 4Gi
                   limits:
-                    cpu: "1"
-                    memory: 2Gi
+                    cpu: "4"
+                    memory: 4Gi
             containers:
               - name: runner
                 image: myoung34/github-runner:ubuntu-noble
@@ -133,11 +133,11 @@ spec:
                     mountPath: /var/run
                 resources:
                   requests:
-                    cpu: "3"
-                    memory: 2Gi
+                    cpu: "4"
+                    memory: 4Gi
                   limits:
-                    cpu: "3"
-                    memory: 2Gi
+                    cpu: "4"
+                    memory: 4Gi
             volumes:
               - name: work
                 ephemeral:

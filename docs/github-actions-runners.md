@@ -12,8 +12,8 @@ The `large` and `medium` profiles provide Docker-in-Docker (DIND); `slim` has no
 
 | Scale set | Runner container | DIND container | Pod total | Docker | Ceph volume |
 | --- | ---: | ---: | ---: | :---: | ---: |
-| `slim` | 500m CPU / 1 GiB | — | 500m CPU / 1 GiB | No | 10 GiB |
-| `medium` | 3 CPU / 2 GiB | 1 CPU / 2 GiB | 4 CPU / 4 GiB | Yes | 20 GiB |
+| `slim` | 1 CPU / 2 GiB | — | 1 CPU / 2 GiB | No | 10 GiB |
+| `medium` | 4 CPU / 4 GiB | 4 CPU / 4 GiB | 8 CPU / 8 GiB | Yes | 20 GiB |
 | `large` | 12 CPU / 12 GiB | 4 CPU / 4 GiB | 16 CPU / 16 GiB | Yes | 20 GiB |
 
 All profiles use `myoung34/github-runner:ubuntu-noble`, which includes the AWS CLI. ARC starts `/actions-runner/run.sh` directly, and the runner runs as UID/GID `1001:121`. The runner workspace is mounted at `/actions-runner/_work`; `AGENT_TOOLSDIRECTORY` is empty so tool caches stay within that shared workspace.
@@ -24,7 +24,7 @@ For `large` and `medium`, the PVC contains separate `work` and `docker` subdirec
 
 `minRunners` is zero, so no idle runner Pods are kept. `maxRunners` is intentionally unset; ARC may create a runner for each queued job. This avoids an explicit concurrency cap, but a burst of jobs can still create many Pods and Ceph PVCs. The PVC requests are logical capacity, not a physical reservation. Monitor the Ceph pool and Kubernetes node capacity.
 
-Each worker now has 24 CPU and 32 GiB of memory, so the `large` Pod's 16 CPU / 16 GiB total fits on a worker. The ephemeral StorageClass uses `WaitForFirstConsumer`, so an unschedulable runner does not provision its RBD volume before a suitable worker is available.
+Each worker now has 24 CPU and 32 GiB of memory. A `large` Pod totals 16 CPU / 16 GiB, and a `medium` Pod totals 8 CPU / 8 GiB; account for these totals when scheduling multiple runners on one worker. The ephemeral StorageClass uses `WaitForFirstConsumer`, so an unschedulable runner does not provision its RBD volume before a suitable worker is available.
 
 ## Docker Hub pull-through cache
 
