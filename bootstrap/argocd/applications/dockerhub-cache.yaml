@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dockerhub-cache
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/NAKNAO-nnct/git-ops-k8s.git
+    targetRevision: main
+    path: bootstrap/registry-cache
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: registry-cache
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

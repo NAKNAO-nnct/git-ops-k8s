@@ -127,6 +127,20 @@ locals {
     }
   }
 
+  dockerhub_cache_endpoints = [
+    for name, node in local.nodes :
+    "http://${split("/", var.node_addresses[name].ceph)[0]}:32000"
+    if node.role == "agent"
+  ]
+
+  k3s_registries_config = yamlencode({
+    mirrors = {
+      "docker.io" = {
+        endpoint = local.dockerhub_cache_endpoints
+      }
+    }
+  })
+
   k3s_config = {
     for name, node in local.nodes : name => yamlencode(merge(
       {
@@ -226,6 +240,12 @@ locals {
           owner       = "root:root"
           permissions = "0600"
           content     = local.k3s_config[name]
+        },
+        {
+          path        = "/etc/rancher/k3s/registries.yaml"
+          owner       = "root:root"
+          permissions = "0600"
+          content     = local.k3s_registries_config
         }
       ]
       runcmd = [

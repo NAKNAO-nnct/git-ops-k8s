@@ -95,6 +95,8 @@ spec:
                   - dockerd
                   - --host=unix:///var/run/docker.sock
                   - --group=$(DOCKER_GROUP_GID)
+                  - --registry-mirror=http://dockerhub-cache.registry-cache.svc.cluster.local:5000
+                  - --insecure-registry=dockerhub-cache.registry-cache.svc.cluster.local:5000
                 env:
                   - name: DOCKER_GROUP_GID
                     value: "500"
