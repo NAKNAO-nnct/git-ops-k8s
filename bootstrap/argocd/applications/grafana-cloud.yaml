@@ -40,10 +40,18 @@ spec:
               type: basic
               username: "1210959"
               passwordFrom: sys.env("GCLOUD_RW_API_KEY")
+          local-prometheus:
+            type: prometheus
+            url: http://172.26.27.249:9090/api/v1/write
+          local-loki:
+            type: loki
+            url: http://172.26.27.249:3100/loki/api/v1/push
         applicationObservability:
           enabled: true
           destinations:
             - grafana-cloud-otlp
+            - local-prometheus
+            - local-loki
           collector: alloy
           receivers:
             otlp:
@@ -58,11 +66,13 @@ spec:
           enabled: true
           destinations:
             - grafana-cloud-otlp
+            - local-prometheus
           collector: alloy
         hostMetrics:
           enabled: true
           destinations:
             - grafana-cloud-otlp
+            - local-prometheus
           collector: alloy
           linuxHosts:
             enabled: true
@@ -74,11 +84,13 @@ spec:
           enabled: true
           destinations:
             - grafana-cloud-otlp
+            - local-loki
           collector: alloy
         podLogsViaOpenTelemetry:
           enabled: true
           destinations:
             - grafana-cloud-otlp
+            - local-loki
           collector: alloy
           namespaces:
             - cert-manager
@@ -90,11 +102,13 @@ spec:
           enabled: true
           destinations:
             - grafana-cloud-otlp
+            - local-loki
           collector: alloy
         selfReporting:
           enabled: true
           destinations:
             - grafana-cloud-otlp
+            - local-prometheus
         collectors:
           alloy:
             extraService:
