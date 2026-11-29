@@ -34,6 +34,8 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - /opt/observability/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - /opt/observability/grafana-dashboard-provider.yaml:/etc/grafana/provisioning/dashboards/kubernetes.yaml:ro
+      - /opt/observability/dashboards:/etc/grafana/dashboards:ro
     depends_on:
       - prometheus
       - loki

@@ -67,6 +67,24 @@ locals {
         content     = file("${path.module}/files/grafana-datasources.yaml")
       },
       {
+        path        = "/opt/observability/grafana-dashboard-provider.yaml"
+        owner       = "root:root"
+        permissions = "0644"
+        content     = file("${path.module}/files/grafana-dashboard-provider.yaml")
+      },
+      {
+        path        = "/opt/observability/dashboards/kubernetes-overview.json"
+        owner       = "root:root"
+        permissions = "0644"
+        content     = file("${path.module}/files/dashboards/kubernetes-overview.json")
+      },
+      {
+        path        = "/opt/observability/dashboards/kubernetes-workloads.json"
+        owner       = "root:root"
+        permissions = "0644"
+        content     = file("${path.module}/files/dashboards/kubernetes-workloads.json")
+      },
+      {
         path        = "/etc/observability/grafana.env"
         owner       = "root:root"
         permissions = "0600"
