@@ -28,18 +28,20 @@ spec:
           spec:
             automountServiceAccountToken: false
             securityContext:
-              fsGroup: 1001
+              fsGroup: 121
               fsGroupChangePolicy: OnRootMismatch
+              supplementalGroups:
+                - 500
             initContainers:
               - name: init-work-permissions
-                image: ghcr.io/actions/actions-runner:latest
+                image: myoung34/github-runner:ubuntu-noble
                 command:
                   - /bin/sh
                   - -c
                   - |
                     set -eu
                     mkdir -p /mnt/runner-data/work
-                    chown 1001:1001 /mnt/runner-data/work
+                    chown 1001:121 /mnt/runner-data/work
                     chmod 0775 /mnt/runner-data/work
                 securityContext:
                   runAsUser: 0
@@ -55,11 +57,18 @@ spec:
                     memory: 64Mi
             containers:
               - name: runner
-                image: ghcr.io/actions/actions-runner:latest
-                command: ["/home/runner/run.sh"]
+                image: myoung34/github-runner:ubuntu-noble
+                command: ["/actions-runner/run.sh"]
+                env:
+                  - name: AGENT_TOOLSDIRECTORY
+                    value: ""
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 1001
+                  runAsGroup: 121
                 volumeMounts:
                   - name: work
-                    mountPath: /home/runner/_work
+                    mountPath: /actions-runner/_work
                     subPath: work
                 resources:
                   requests:

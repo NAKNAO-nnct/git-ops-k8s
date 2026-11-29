@@ -28,18 +28,20 @@ spec:
           spec:
             automountServiceAccountToken: false
             securityContext:
-              fsGroup: 1001
+              fsGroup: 121
               fsGroupChangePolicy: OnRootMismatch
+              supplementalGroups:
+                - 500
             initContainers:
               - name: init-work-permissions
-                image: ghcr.io/actions/actions-runner:latest
+                image: myoung34/github-runner:ubuntu-noble
                 command:
                   - /bin/sh
                   - -c
                   - |
                     set -eu
                     mkdir -p /mnt/runner-data/work /mnt/runner-data/docker
-                    chown 1001:1001 /mnt/runner-data/work
+                    chown 1001:121 /mnt/runner-data/work
                     chmod 0775 /mnt/runner-data/work
                     chmod 0755 /mnt/runner-data/docker
                 securityContext:
@@ -55,7 +57,7 @@ spec:
                     cpu: 50m
                     memory: 64Mi
               - name: init-dind-externals
-                image: ghcr.io/actions/actions-runner:latest
+                image: myoung34/github-runner:ubuntu-noble
                 command:
                   - /bin/sh
                   - -ec
@@ -73,13 +75,13 @@ spec:
                     started_seconds=$(date +%s)
                     echo "init-dind-externals: copy started at $(date -u +%FT%TZ)"
                     log_cpu_stat before
-                    cp -r /home/runner/externals/. /home/runner/tmpDir/
+                    cp -r /actions-runner/externals/. /actions-runner/tmpDir/
                     elapsed_seconds=$(($(date +%s) - started_seconds))
                     echo "init-dind-externals: copy finished at $(date -u +%FT%TZ) elapsed=${elapsed_seconds}s"
                     log_cpu_stat after
                 volumeMounts:
                   - name: dind-externals
-                    mountPath: /home/runner/tmpDir
+                    mountPath: /actions-runner/tmpDir
                 resources:
                   requests:
                     cpu: 500m
@@ -95,7 +97,7 @@ spec:
                   - --group=$(DOCKER_GROUP_GID)
                 env:
                   - name: DOCKER_GROUP_GID
-                    value: "123"
+                    value: "500"
                 securityContext:
                   privileged: true
                 restartPolicy: Always
@@ -110,7 +112,7 @@ spec:
                   periodSeconds: 5
                 volumeMounts:
                   - name: work
-                    mountPath: /home/runner/_work
+                    mountPath: /actions-runner/_work
                     subPath: work
                   - name: work
                     mountPath: /var/lib/docker
@@ -118,7 +120,7 @@ spec:
                   - name: dind-sock
                     mountPath: /var/run
                   - name: dind-externals
-                    mountPath: /home/runner/externals
+                    mountPath: /actions-runner/externals
                 resources:
                   requests:
                     cpu: "4"
@@ -128,16 +130,22 @@ spec:
                     memory: 4Gi
             containers:
               - name: runner
-                image: ghcr.io/actions/actions-runner:latest
-                command: ["/home/runner/run.sh"]
+                image: myoung34/github-runner:ubuntu-noble
+                command: ["/actions-runner/run.sh"]
                 env:
                   - name: DOCKER_HOST
                     value: unix:///var/run/docker.sock
+                  - name: AGENT_TOOLSDIRECTORY
+                    value: ""
                   - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
                     value: "120"
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 1001
+                  runAsGroup: 121
                 volumeMounts:
                   - name: work
-                    mountPath: /home/runner/_work
+                    mountPath: /actions-runner/_work
                     subPath: work
                   - name: dind-sock
                     mountPath: /var/run

@@ -16,9 +16,11 @@ The `large` and `medium` profiles provide Docker-in-Docker (DIND); `slim` has no
 | `medium` | 3 CPU / 2 GiB | 1 CPU / 2 GiB | 4 CPU / 4 GiB | Yes | 20 GiB |
 | `large` | 12 CPU / 12 GiB | 4 CPU / 4 GiB | 16 CPU / 16 GiB | Yes | 50 GiB |
 
-The `large` and `medium` profiles use an `init-dind-externals` startup container to copy the runner's external tools into a volume shared with DIND. It has a 500m CPU request and 512 MiB memory request, a 1 CPU limit, and a 1 GiB memory limit. The Docker-free `slim` profile omits this container and all DIND socket/data volumes.
+All profiles use `myoung34/github-runner:ubuntu-noble`, which includes the AWS CLI. ARC starts `/actions-runner/run.sh` directly, and the runner runs as UID/GID `1001:121`. The runner workspace is mounted at `/actions-runner/_work`; `AGENT_TOOLSDIRECTORY` is empty so tool caches stay within that shared workspace.
 
-For `large` and `medium`, the PVC contains separate `work` and `docker` subdirectories mounted with `subPath`, keeping Docker's data directory isolated from the runner workspace. Their init container creates both directories and sets `work` ownership to UID/GID 1001; `fsGroup` alone was insufficient on this cluster. `slim` only creates and mounts the `work` directory.
+The `large` and `medium` profiles use an `init-dind-externals` startup container to copy `/actions-runner/externals` into a volume mounted at the same path in DIND. It has a 500m CPU request and 512 MiB memory request, a 1 CPU limit, and a 1 GiB memory limit. The DIND socket uses GID 500 to match the runner image's `docker` group. The Docker-free `slim` profile omits this container and all DIND socket/data volumes.
+
+For `large` and `medium`, the PVC contains separate `work` and `docker` subdirectories mounted with `subPath`, keeping Docker's data directory isolated from the runner workspace. Their init container creates both directories and sets `work` ownership to UID/GID `1001:121`; `fsGroup` alone was insufficient on this cluster. `slim` only creates and mounts the `work` directory.
 
 `minRunners` is zero, so no idle runner Pods are kept. `maxRunners` is intentionally unset; ARC may create a runner for each queued job. This avoids an explicit concurrency cap, but a burst of jobs can still create many Pods and Ceph PVCs. The PVC requests are logical capacity, not a physical reservation. Monitor the Ceph pool and Kubernetes node capacity.
 
