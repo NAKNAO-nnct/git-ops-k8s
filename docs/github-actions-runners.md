@@ -16,7 +16,7 @@ The `large` and `medium` profiles provide Docker-in-Docker (DIND); `slim` has no
 | `medium` | 3 CPU / 2 GiB | 1 CPU / 2 GiB | 4 CPU / 4 GiB | Yes | 20 GiB |
 | `large` | 12 CPU / 12 GiB | 4 CPU / 4 GiB | 16 CPU / 16 GiB | Yes | 50 GiB |
 
-The `large` and `medium` profiles use an `init-dind-externals` startup container to copy the runner's external tools into a volume shared with DIND. It has a 500m CPU request, a 1 CPU limit, and 128 MiB memory. The Docker-free `slim` profile omits this container and all DIND socket/data volumes.
+The `large` and `medium` profiles use an `init-dind-externals` startup container to copy the runner's external tools into a volume shared with DIND. It has a 500m CPU request and 512 MiB memory request, a 1 CPU limit, and a 1 GiB memory limit. The Docker-free `slim` profile omits this container and all DIND socket/data volumes.
 
 For `large` and `medium`, the PVC contains separate `work` and `docker` subdirectories mounted with `subPath`, keeping Docker's data directory isolated from the runner workspace. Their init container creates both directories and sets `work` ownership to UID/GID 1001; `fsGroup` alone was insufficient on this cluster. `slim` only creates and mounts the `work` directory.
 
