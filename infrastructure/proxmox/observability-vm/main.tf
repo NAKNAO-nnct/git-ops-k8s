@@ -15,6 +15,15 @@ locals {
     packages         = ["qemu-guest-agent", "ca-certificates", "curl", "gnupg", "ufw"]
     write_files = [
       {
+        path        = "/etc/netplan/50-cloud-init.yaml"
+        owner       = "root:root"
+        permissions = "0600"
+        content = templatefile("${path.module}/files/netplan.yaml.tftpl", {
+          address = var.address
+          gateway = var.gateway
+        })
+      },
+      {
         path        = "/opt/observability/bootstrap.sh"
         owner       = "root:root"
         permissions = "0750"
@@ -73,6 +82,7 @@ locals {
     ]
     runcmd = [
       ["systemctl", "start", "qemu-guest-agent"],
+      ["netplan", "apply"],
       ["bash", "/opt/observability/bootstrap.sh"]
     ]
   })}"
