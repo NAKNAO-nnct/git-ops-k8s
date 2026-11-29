@@ -14,7 +14,7 @@ The `large` and `medium` profiles provide Docker-in-Docker (DIND); `slim` has no
 | --- | ---: | ---: | ---: | :---: | ---: |
 | `slim` | 500m CPU / 1 GiB | — | 500m CPU / 1 GiB | No | 10 GiB |
 | `medium` | 3 CPU / 2 GiB | 1 CPU / 2 GiB | 4 CPU / 4 GiB | Yes | 20 GiB |
-| `large` | 12 CPU / 12 GiB | 4 CPU / 4 GiB | 16 CPU / 16 GiB | Yes | 50 GiB |
+| `large` | 12 CPU / 12 GiB | 4 CPU / 4 GiB | 16 CPU / 16 GiB | Yes | 20 GiB |
 
 All profiles use `myoung34/github-runner:ubuntu-noble`, which includes the AWS CLI. ARC starts `/actions-runner/run.sh` directly, and the runner runs as UID/GID `1001:121`. The runner workspace is mounted at `/actions-runner/_work`; `AGENT_TOOLSDIRECTORY` is empty so tool caches stay within that shared workspace.
 

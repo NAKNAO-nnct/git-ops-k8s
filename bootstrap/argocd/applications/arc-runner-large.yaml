@@ -168,7 +168,7 @@ spec:
                       storageClassName: ceph-rbd-ephemeral
                       resources:
                         requests:
-                          storage: 50Gi
+                          storage: 20Gi
               - name: dind-sock
                 emptyDir: {}
               - name: dind-externals
