@@ -16,6 +16,8 @@ Each runner uses Docker-in-Docker. The runner workspace and Docker image layers 
 | `medium` | 4 CPU / 4 GiB | 20 GiB |
 | `large` | 16 CPU / 16 GiB | 50 GiB |
 
+All three profiles use the same `init-dind-externals` startup container to copy the runner's external tools into a volume shared with DIND. It has a 500m CPU request, a 1 CPU limit, and 128 MiB memory.
+
 The PVC contains separate `work` and `docker` subdirectories mounted with `subPath`, keeping Docker's data directory isolated from the runner workspace. An init container creates both directories and sets `work` ownership to UID/GID 1001; `fsGroup` alone was insufficient on this cluster.
 
 `minRunners` is zero, so no idle runner Pods are kept. `maxRunners` is intentionally unset; ARC may create a runner for each queued job. This avoids an explicit concurrency cap, but a burst of jobs can still create many Pods and Ceph PVCs. The PVC requests are logical capacity, not a physical reservation. Monitor the Ceph pool and Kubernetes node capacity.
