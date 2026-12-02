@@ -15,6 +15,7 @@ bootstrap/aws-secrets/                External Secrets Operator Parameter Store 
 bootstrap/grafana-cloud/              Grafana Cloud Kubernetes Monitoring credentials
 bootstrap/mattermost/                  Mattermost Team Edition sample workload
 docs/                                 Proxmox、network、Cilium、Argo CD 手順
+projects/                             個別アプリケーション repository のローカル clone 先（Git 管理対象外）
 ```
 
 各 Proxmox host に server 1 台（2 vCPU / 4 GiB / 40 GiB disk）と worker 1 台（8 vCPU / 16 GiB / 64 GiB disk）を作成します。VM boot disk は Ceph RBD 上です。server は embedded etcd と kube-vip API VIP を使い、Ubuntu 26.04 LTS Cloud Image から起動します。VM 作成前に [Proxmox 手順](docs/proxmox.md)を確認してください。
@@ -31,7 +32,7 @@ docs/                                 Proxmox、network、Cilium、Argo CD 手�
 8. [Grafana Cloud Kubernetes Monitoring](docs/grafana-cloud.md) を設定して、K3s cluster の telemetry を収集できます。
 9. アプリケーションが S3 bucket を filesystem として必要とする場合は、[S3 CSI driver の手順](docs/s3-csi.md)に従って導入できます。
 10. ECR、GitHub Actions OIDC、Kubernetes OIDC、Parameter Store と ESO の連携は [AWS ECR / Parameter Store 手順](docs/aws-ecr-and-parameter-store.md)に従って設定します。
-11. その他のアプリケーションは、実際に運用するものを決めた後に Git repository と Argo CD Application を追加します。
+11. その他のアプリケーションは個別の Git repository で管理します。各アプリケーションの manifest、設定、ドキュメントはその repository 内で完結させ、この repository には追加しません。必要に応じて `projects/` に clone できます。
 
 ## 運用上の注意
 
