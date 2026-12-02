@@ -77,4 +77,4 @@ kubectl -n argocd rollout status deployment/argocd-server --timeout=2m
 
 Repository、`AppProject`、`Application` は Git 上の manifest を正として管理し、UI は状態確認や一時的な操作に使うことを推奨します。Cloudflare Tunnel Application は公開 repository の `main` branch を参照するため、repository credentials は不要です。Private repository の認証情報を平文の manifest に含めず、SOPS や External Secrets 等の secret 管理方法を決めてから登録してください。
 
-AWS Parameter Store を Secret の正本にする場合は、[AWS ECR / Parameter Store 手順](aws-ecr-and-parameter-store.md)に従って ESO chart と ExternalSecret を手動 sync します。AWS account ID と role ARN を含む `ClusterSecretStore` は CDK deploy 後に完成させます。秘密値は Git に保存しません。
+AWS Parameter Store を Secret の正本にする場合は、[AWS Parameter Store 手順](aws-parameter-store.md)に従って ESO chart と ExternalSecret を手動 sync します。AWS account ID と role ARN を含む `ClusterSecretStore` は CDK deploy 後に完成させます。秘密値は Git に保存しません。
