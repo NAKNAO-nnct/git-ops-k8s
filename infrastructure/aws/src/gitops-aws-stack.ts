@@ -21,6 +21,11 @@ export class GitOpsAwsStack extends cdk.Stack {
       );
     }
 
+    new iam.OpenIdConnectProvider(this, "GitHubActionsOidcProvider", {
+      url: "https://token.actions.githubusercontent.com",
+      clientIds: ["sts.amazonaws.com"],
+    });
+
     const kubernetesProvider = new iam.OpenIdConnectProvider(
       this,
       "KubernetesOidcProvider",
