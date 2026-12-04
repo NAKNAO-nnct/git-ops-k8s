@@ -17,7 +17,7 @@ If another Access application uses a wildcard hostname, verify which application
 
 ## Kubernetes and Argo CD
 
-The GitHub repository is public, so Argo CD does not need repository credentials. The Application source is pinned to `main` and `bootstrap/cloudflared`; it does not enable automatic sync or pruning.
+The GitHub repository is public, so Argo CD does not need repository credentials. The Application source is pinned to `main` and `bootstrap/cloudflared`; it automatically syncs changes from Git. Pruning and self-healing are not enabled, so removing resources from Git does not automatically delete them, and live-cluster drift is not automatically reverted. The manually-created `cloudflared` Secret remains outside Argo CD.
 
 After creating the tunnel, keep its token out of Git and shell command history:
 
@@ -32,7 +32,7 @@ Paste the tunnel token into the secure prompt. The script sends a Secret manifes
 kubectl apply -f bootstrap/argocd/applications/cloudflare-tunnel.yaml
 ```
 
-Sync the `cloudflare-tunnel` Application in Argo CD. It creates two cloudflared replicas with host spreading and references the manually-created `cloudflared` Secret. The token must be recreated in the cluster if the tunnel is rotated; it is deliberately not managed by Argo CD.
+The `cloudflare-tunnel` Application automatically syncs the Deployment and related manifests. It creates two cloudflared replicas with host spreading and references the manually-created `cloudflared` Secret. The token must be recreated in the cluster if the tunnel is rotated; it is deliberately not managed by Argo CD.
 
 ## Verification
 
