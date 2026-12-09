@@ -4,6 +4,18 @@ resources:
   - argocd-self.yaml
   - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
 patches:
+  - path: github-sso-config.yaml
+    target:
+      group: ""
+      version: v1
+      kind: ConfigMap
+      name: argocd-cm
+  - path: github-rbac-config.yaml
+    target:
+      group: ""
+      version: v1
+      kind: ConfigMap
+      name: argocd-rbac-cm
   - target:
       group: ""
       version: v1

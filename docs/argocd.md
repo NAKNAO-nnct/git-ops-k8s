@@ -57,11 +57,12 @@ Cloudflare Tunnel 用の Argo CD `Application` は [Cloudflare Tunnel 手順](cl
   - `https://argocd.wantan.men/api/dex/callback`
   - `https://argocd.ingress.misosiru.uk/api/dex/callback`
 
-Client secret は Git に保存せず、PowerShell の secure prompt から Secret として登録します。その後、GitHub connector の base config を適用します。
+Client secret は Git に保存せず、PowerShell の secure prompt から Secret として登録します。GitHub connector と read-only の既定 RBAC 設定は、それぞれ `bootstrap/argocd/self-managed/github-sso-config.yaml` と `bootstrap/argocd/self-managed/github-rbac-config.yaml` で管理し、`argocd-self` の overlay から適用します。`argocd-self` 登録前の初回 bootstrap では以下を実行し、登録後の設定変更は Git に反映して自動同期させます。
 
 ```powershell
 .\bootstrap\argocd\set-github-sso-secret.ps1
-kubectl apply -f bootstrap/argocd/github-sso-config.yaml
+kubectl apply -f bootstrap/argocd/self-managed/github-sso-config.yaml
+kubectl apply -f bootstrap/argocd/self-managed/github-rbac-config.yaml
 .\bootstrap\argocd\set-github-sso-admin-team.ps1
 ```
 
