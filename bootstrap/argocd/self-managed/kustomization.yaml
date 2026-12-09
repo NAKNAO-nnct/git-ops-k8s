@@ -3,3 +3,17 @@ kind: Kustomization
 resources:
   - argocd-self.yaml
   - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
+patches:
+  - target:
+      group: ""
+      version: v1
+      kind: Service
+      name: argocd-server
+    patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: argocd-server
+        annotations:
+          traefik.ingress.kubernetes.io/service.serversscheme: https
+          traefik.ingress.kubernetes.io/service.serverstransport: argocd-argocd-server@kubernetescrd
