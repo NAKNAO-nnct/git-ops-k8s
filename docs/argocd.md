@@ -4,16 +4,33 @@
 
 ## Install
 
-まず `kubectl config current-context` と `kubectl get nodes` で対象 cluster を確認し、全 node が `Ready` であることを確認します。Argo CD の公式 install manifest は release `v3.6.1` に固定しています。
+まず `kubectl config current-context` と `kubectl get nodes` で対象 cluster を確認し、全 node が `Ready` であることを確認します。Argo CD の公式 install manifest は release `v3.6.4` に固定しています。
 
 ```sh
 kubectl apply -f bootstrap/argocd/namespace.yaml
-kubectl apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.1/manifests/install.yaml
+kubectl apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
 kubectl -n argocd rollout status deployment/argocd-server --timeout=10m
 kubectl -n argocd get pods
 ```
 
 Server-side apply is required because the ApplicationSet CRD exceeds the client-side apply annotation limit. `--force-conflicts` also permits migration if a previous client-side apply partially created resources.
+
+## Upgrade
+
+The cluster was previously installed from the official `install.yaml` manifest at `v3.6.1`. The current pinned release is `v3.6.4`, a patch update on the same minor release line. Review the [v3.6.4 release notes](https://github.com/argoproj/argo-cd/releases/tag/v3.6.4) before applying it.
+
+Argo CD itself is installed directly with `kubectl`, not managed by an Argo CD `Application`. Run the following from a terminal with the intended cluster context configured. The manifest update rolls out the Argo CD control-plane components; Argo CD UI/API may be briefly unavailable during the rollout, while managed workloads continue running.
+
+```sh
+kubectl config current-context
+kubectl get nodes
+kubectl -n argocd get pods
+kubectl apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
+kubectl -n argocd rollout status deployment/argocd-server --timeout=10m
+kubectl -n argocd get pods
+```
+
+Confirm the context is the intended cluster and all nodes are `Ready` before applying the manifest. After the rollout, verify the Argo CD pods are Ready and the Applications are healthy.
 
 ## Access
 
