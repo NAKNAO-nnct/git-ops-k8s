@@ -1,6 +1,6 @@
 # Argo CD bootstrap
 
-この repository は Argo CD の control plane を導入する手順のみを用意しています。tenant workload や自動同期対象の Application は含みません。K3s cluster と kubeconfig が利用可能になってから実行してください。
+この repository は Argo CD control plane の bootstrap 手順と、Argo CD 自身を管理する Application を用意しています。tenant workload は含みません。K3s cluster が利用可能になってから実行してください。
 
 ## Install
 
@@ -19,18 +19,20 @@ Server-side apply is required because the ApplicationSet CRD exceeds the client-
 
 The cluster was previously installed from the official `install.yaml` manifest at `v3.6.1`. The current pinned release is `v3.6.4`, a patch update on the same minor release line. Review the [v3.6.4 release notes](https://github.com/argoproj/argo-cd/releases/tag/v3.6.4) before applying it.
 
-Argo CD itself is installed directly with `kubectl`, not managed by an Argo CD `Application`. Run the following from a terminal with the intended cluster context configured. The manifest update rolls out the Argo CD control-plane components; Argo CD UI/API may be briefly unavailable during the rollout, while managed workloads continue running.
+Argo CD is managed by the `argocd-self` Application in `bootstrap/argocd/self-managed`. For a new installation, first install Argo CD with the command in the Install section, then register this Application once in the Argo CD UI. For the existing `v3.6.1` installation, register it the same way to apply the pinned `v3.6.4` manifest:
 
-```sh
-kubectl config current-context
-kubectl get nodes
-kubectl -n argocd get pods
-kubectl apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
-kubectl -n argocd rollout status deployment/argocd-server --timeout=10m
-kubectl -n argocd get pods
-```
+- Application name: `argocd-self`
+- Project: `default`
+- Repository URL: `https://github.com/NAKNAO-nnct/git-ops-k8s.git`
+- Target revision: `main`
+- Path: `bootstrap/argocd/self-managed`
+- Destination cluster: `https://kubernetes.default.svc`
+- Destination namespace: `argocd`
+- Enable automated sync and the `ServerSideApply=true` sync option.
 
-Confirm the context is the intended cluster and all nodes are `Ready` before applying the manifest. After the rollout, verify the Argo CD pods are Ready and the Applications are healthy.
+The source includes both the pinned official Argo CD manifest and the `argocd-self` Application itself, so Git remains the source of truth for the Application configuration. Pruning and self-healing are intentionally disabled. For future upgrades, review the release notes and update the version in `bootstrap/argocd/self-managed/kustomization.yaml`; the Application will sync the new manifest automatically. Versions remain explicitly pinned rather than tracking upstream `latest`.
+
+An Argo CD version update rolls out control-plane components. The UI/API may be briefly unavailable during the rollout, while managed workloads continue running.
 
 ## Access
 
