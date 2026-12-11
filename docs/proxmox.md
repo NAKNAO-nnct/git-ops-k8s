@@ -26,6 +26,32 @@ terraform plan
 
 適用後、Cloud-init が完了するまで待ち、bootstrap server で `sudo k3s kubectl get nodes -o wide` を実行して 3 server / 3 worker が `Ready` であることと、API VIP 経由の接続を確認します。Terraform は QEMU Guest Agent の IP 取得まで待ちますが、K3s の join 完了までは待ちません。kubeconfig は bootstrap server の `/etc/rancher/k3s/k3s.yaml` にあります。CNI の NetworkPolicy 強制と Ceph CSI が整うまではテナント workload を適用しないでください。
 
+## K3s ノードへの SSH
+
+WSL から LAN 上のノードへ `ubuntu` ユーザーで直接 SSH 接続します。秘密鍵は WSL 側に置き、各 VM に登録済みの公開鍵と対になる鍵を指定してください。Terraform の `terraform.tfvars` にある `ssh_public_key` と `additional_ssh_public_keys` が VM に登録されます。
+
+```bash
+ssh ubuntu@172.26.27.200
+# 別の秘密鍵を使う場合
+ssh -i ~/.ssh/<秘密鍵ファイル> ubuntu@172.26.27.200
+```
+
+| ノード | 役割 | SSH 接続先 |
+| --- | --- | --- |
+| `k3s-master-pve01` | server | `172.26.27.200` |
+| `k3s-worker-pve01` | worker | `172.26.27.201` |
+| `k3s-master-pve03` | server | `172.26.27.202` |
+| `k3s-worker-pve03` | worker | `172.26.27.203` |
+| `k3s-master-pve04` | server | `172.26.27.204` |
+| `k3s-worker-pve04` | worker | `172.26.27.205` |
+
+初回接続時は、SSH host key の fingerprint を信頼できる経路で照合してから登録してください。ノード状態の確認や K3s の操作には、server に接続して `sudo k3s kubectl ...` を実行します。
+
+```bash
+ssh ubuntu@172.26.27.200
+sudo k3s kubectl get nodes -o wide
+```
+
 Argo CD の導入は [Argo CD bootstrap 手順](argocd.md)を参照してください。
 
 OpenTofu 1.6 以上または Terraform と `bpg/proxmox` provider を使用します。サンプルは仮想 NIC 1本の VM を作成し、Cloud-init でユーザー・SSH 公開鍵・IPv4 を指定します。**Kubernetes、DB、qemu-guest-agent のインストールは行いません**。
