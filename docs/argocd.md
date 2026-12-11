@@ -97,4 +97,36 @@ kubectl -n argocd rollout status deployment/argocd-server --timeout=2m
 
 Repository、`AppProject`、`Application` は Git 上の manifest を正として管理し、UI は状態確認や一時的な操作に使うことを推奨します。Cloudflare Tunnel Application は公開 repository の `main` branch を参照するため、repository credentials は不要です。Private repository の認証情報を平文の manifest に含めず、SOPS や External Secrets 等の secret 管理方法を決めてから登録してください。
 
+### Shared GitHub App repository credentials
+
+Private GitHub repositories use the reusable `Argo CD Repository Reader` GitHub App. It has read-only access to repository contents and metadata and is installed on the `NAKNAO-nnct` and `Yamada-Factory` accounts. Each installation currently grants access to all current and future repositories on that account. The installations have different IDs, so `bootstrap/aws-secrets/externalsecrets.yaml` creates a separate Argo CD `repo-creds` Secret for each account, scoped to that account's GitHub URL prefix.
+
+Store these parameters in AWS Systems Manager Parameter Store in `ap-northeast-1`, which is the region configured in the `ClusterSecretStore`:
+
+| Parameter | Type |
+| --- | --- |
+| `/homelab/kubernetes/argocd/github-app/app-id` | `String` |
+| `/homelab/kubernetes/argocd/github-app/installation-id/NAKNAO-nnct` | `String` |
+| `/homelab/kubernetes/argocd/github-app/installation-id/Yamada-Factory` | `String` |
+| `/homelab/kubernetes/argocd/github-app/private-key` | `SecureString` |
+
+Use the GitHub App's generated private key file directly with the AWS CLI; do not paste its contents into a command or repository:
+
+```sh
+aws ssm put-parameter --region ap-northeast-1 \
+  --name /homelab/kubernetes/argocd/github-app/app-id \
+  --type String --value "<APP_ID>" --overwrite
+aws ssm put-parameter --region ap-northeast-1 \
+  --name /homelab/kubernetes/argocd/github-app/installation-id/NAKNAO-nnct \
+  --type String --value "<INSTALLATION_ID>" --overwrite
+aws ssm put-parameter --region ap-northeast-1 \
+  --name /homelab/kubernetes/argocd/github-app/installation-id/Yamada-Factory \
+  --type String --value "<INSTALLATION_ID>" --overwrite
+aws ssm put-parameter --region ap-northeast-1 \
+  --name /homelab/kubernetes/argocd/github-app/private-key \
+  --type SecureString --value file:///path/to/private-key.pem --overwrite
+```
+
+After storing or rotating parameters, manually sync the `aws-secrets` Argo CD Application. ESO creates the `repo-creds` Secrets automatically; no private key or repository credentials should be committed to Git.
+
 AWS Parameter Store を Secret の正本にする場合は、[AWS Parameter Store 手順](aws-parameter-store.md)に従って ESO chart と ExternalSecret を手動 sync します。AWS account ID と role ARN を含む `ClusterSecretStore` は CDK deploy 後に完成させます。秘密値は Git に保存しません。

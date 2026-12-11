@@ -62,7 +62,7 @@ After ESO is healthy, register and manually sync the `aws-secrets` Application:
 kubectl apply -f bootstrap/argocd/applications/aws-secrets.yaml
 ```
 
-Manually sync `aws-secrets` in Argo CD. Verify all 14 parameter names and types without reading or printing values, then confirm every ExternalSecret is `Ready=True` and compare Kubernetes Secret key names only.
+Manually sync `aws-secrets` in Argo CD. Verify all 18 parameter names and types without reading or printing values, then confirm every ExternalSecret is `Ready=True` and compare Kubernetes Secret key names only.
 
 The expected parameter names are:
 
@@ -73,9 +73,13 @@ The expected parameter names are:
 | `mattermost/mattermost-db` | `/homelab/kubernetes/mattermost/postgres-password`, `/homelab/kubernetes/mattermost/database-password` |
 | `monitoring/grafana-cloud-credentials` | `/homelab/kubernetes/grafana-cloud/username`, `/homelab/kubernetes/grafana-cloud/password` |
 | `argocd/argocd-github-sso` | `/homelab/kubernetes/argocd/github-oauth-client-secret` |
+| `argocd/github-app-repo-creds-naknao-nnct` | `/homelab/kubernetes/argocd/github-app/app-id`, `/homelab/kubernetes/argocd/github-app/installation-id/NAKNAO-nnct`, `/homelab/kubernetes/argocd/github-app/private-key` |
+| `argocd/github-app-repo-creds-yamada-factory` | `/homelab/kubernetes/argocd/github-app/app-id`, `/homelab/kubernetes/argocd/github-app/installation-id/Yamada-Factory`, `/homelab/kubernetes/argocd/github-app/private-key` |
 | `arc-runners/arc-github-app` | `/homelab/kubernetes/arc/github-app-id`, `/homelab/kubernetes/arc/github-app-installation-id`, `/homelab/kubernetes/arc/github-app-private-key` |
 | `ceph-csi-operator-system/csi-rbd-secret` | `/homelab/kubernetes/ceph-csi/rbd-user-id`, `/homelab/kubernetes/ceph-csi/rbd-user-key` |
 | `ceph-csi-operator-system/csi-cephfs-secret` | `/homelab/kubernetes/ceph-csi/cephfs-user-id`, `/homelab/kubernetes/ceph-csi/cephfs-user-key` |
+
+The shared Argo CD GitHub App ID and each installation ID are `String` parameters. Its private key is a `SecureString`. All parameters must be in `ap-northeast-1`, the region configured in the `ClusterSecretStore`.
 
 `bootstrap/aws-secrets/externalsecrets.yaml` maps those parameters to the existing Secret names and keys. ESO refreshes every hour; after rotating a Parameter Store value, restart its consuming workload so it reads the new value.
 
