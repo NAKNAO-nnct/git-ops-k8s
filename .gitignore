@@ -16,3 +16,4 @@ __pycache__/
 /infrastructure/aws/cdk.out/
 /infrastructure/aws/dist/
 /projects/
+/.local/
