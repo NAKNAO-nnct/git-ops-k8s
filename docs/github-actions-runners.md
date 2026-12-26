@@ -65,7 +65,9 @@ The Secret is consumed by the runner scale-set charts. Kubernetes Secrets are no
 
 ## Install
 
-Apply and sync the CRDs first, then the controller and StorageClass. Create the GitHub App Secret before installing the three scale sets:
+The `argocd-self` Application installs `arc-runners-apps`, which tracks the ARC Application manifests matching `arc-*.yaml`. Those Applications are configured to auto-sync, so changes pushed to `main` update both their definitions and the Kubernetes resources. Auto-sync does not prune resources removed from Git.
+
+For initial installation or recovery, create the GitHub App Secret first, then apply and sync the CRDs before the controller and StorageClass:
 
 ```powershell
 kubectl apply -f bootstrap/argocd/applications/arc-crds.yaml
@@ -88,12 +90,7 @@ kubectl apply -f bootstrap/argocd/applications/arc-runner-large.yaml
 argocd app sync arc-runner-slim --sync-option CreateNamespace=true
 argocd app sync arc-runner-medium --sync-option CreateNamespace=true
 argocd app sync arc-runner-large --sync-option CreateNamespace=true
-
-kubectl apply -f bootstrap/argocd/applications/runners-apps.yaml
-argocd app sync arc-runners-apps --sync-option CreateNamespace=true
 ```
-
-The `arc-runners-apps` Application tracks `arc-*.yaml` in `bootstrap/argocd/applications`. After this one-time setup, pushing changes to `main` automatically updates and syncs all ARC Applications: CRDs, controller, storage, and the three runner profiles. Auto-sync does not prune resources removed from Git.
 
 Use the Argo CD UI to sync if the `argocd` CLI is unavailable; include the `ServerSideApply=true` sync option when syncing `arc-crds`. The runner Applications reference the `arc-github-app` Secret and the controller ServiceAccount in `arc-systems`.
 
