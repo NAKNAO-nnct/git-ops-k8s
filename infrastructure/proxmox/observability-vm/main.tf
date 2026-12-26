@@ -105,6 +105,12 @@ locals {
         })
       },
       {
+        path        = "/etc/observability/loki-s3.env"
+        owner       = "root:root"
+        permissions = "0600"
+        content     = ""
+      },
+      {
         path        = "/etc/docker/daemon.json"
         owner       = "root:root"
         permissions = "0644"

@@ -42,4 +42,4 @@ for cidr in ${management_cidr} ${ceph_cidr} ${pod_cidr}; do
 done
 
 ufw --force enable
-docker compose --env-file /etc/observability/grafana.env -f /opt/observability/compose.yaml up -d
+docker compose --env-file /etc/observability/grafana.env -f /opt/observability/compose.yaml up -d prometheus grafana

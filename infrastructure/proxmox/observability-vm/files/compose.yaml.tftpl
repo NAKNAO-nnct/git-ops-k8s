@@ -20,6 +20,9 @@ services:
     restart: unless-stopped
     command:
       - -config.file=/etc/loki/loki.yaml
+      - -config.expand-env=true
+    env_file:
+      - /etc/observability/loki-s3.env
     volumes:
       - loki-data:/loki
       - /opt/observability/loki.yaml:/etc/loki/loki.yaml:ro
@@ -38,7 +41,6 @@ services:
       - /opt/observability/dashboards:/etc/grafana/dashboards:ro
     depends_on:
       - prometheus
-      - loki
 
 volumes:
   prometheus-data:

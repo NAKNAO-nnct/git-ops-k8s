@@ -105,6 +105,8 @@ spec:
           collector: alloy
           namespaces:
             - arc-runners
+            - comiket-dev
+            - comiket-prod
         kubernetesManifests:
           enabled: true
           destinations:

@@ -1,6 +1,6 @@
 # Local Observability VM
 
-The standalone Proxmox VM keeps metrics and logs available when K3s is unavailable. It runs Grafana, Prometheus, and Loki with Docker Compose and stores their persistent data on a Ceph-backed VM disk.
+The standalone Proxmox VM keeps metrics and logs available when K3s is unavailable. It runs Grafana and Prometheus with Docker Compose and stores Loki data in S3-compatible object storage. Grafana searches the stored logs through Loki.
 
 ## VM and services
 
@@ -26,14 +26,24 @@ The host firewall permits Grafana and SSH from the management subnet. Prometheus
 
 ## Telemetry routing
 
-The Alloy chart dual-writes metrics and selected infrastructure pod logs to this VM and Grafana Cloud while local ingestion is verified. ARC runner pod logs are sent only to local Loki; Grafana Cloud continues to receive traces, while the local stack does not include Tempo.
+The Alloy chart dual-writes metrics and selected infrastructure pod logs to this VM and Grafana Cloud while local ingestion is verified. ARC runner and Comiket `comiket-dev` / `comiket-prod` pod logs are sent only to local Loki. Grafana Cloud continues to receive traces, while the local stack does not include Tempo.
+
+Loki uses its native S3-compatible storage backend for both chunks and TSDB indexes. Its S3 endpoint, bucket, region, and credentials come from the AWS Systems Manager Parameter Store `SecureString` `/homelab/grafana/loki/s3`; credentials are not stored in Git or OpenTofu state. Run `configure-loki-s3.py` from WSL to fetch the value with AWS CLI profile `cdk-deploy`, write a root-only environment file on the VM over SSH, and start Loki:
+
+```bash
+python3 infrastructure/proxmox/observability-vm/configure-loki-s3.py ubuntu@172.26.27.249
+```
+
+The script requires `aws`, `python3`, and `ssh` in WSL, and passwordless or interactive `sudo` access for the VM's `ubuntu` user. Use it after provisioning a new VM and whenever the S3 credentials are rotated. Loki stores its active index, cache, and compactor working data on the VM disk; log chunks and shipped indexes are stored in S3. Loki's 14-day retention remains authoritative; do not configure an S3 lifecycle rule that expires objects sooner.
+
+In Grafana, open **Explore**, select the **Loki** data source, then query by labels such as `{namespace="comiket-prod"}` or `{namespace="comiket-dev"}`. Use LogQL filters such as `{namespace="comiket-prod"} |= "error"` to search log content.
 
 Grafana provisions the `Kubernetes / Overview`, `Kubernetes / Workloads`, `Kubernetes / Nodes`, and `Kubernetes / All Jobs` dashboards from the files under `infrastructure/proxmox/observability-vm/files/dashboards`. The node dashboard covers readiness, CPU, memory, load, and filesystem usage; the jobs dashboard shows scrape target health, duration, and sample counts by job. The other dashboards cover pod health and restarts, namespace and pod resource usage, network traffic, persistent-volume usage, and the logs collected by the Alloy chart. These provide the core cluster and workload views, but do not reproduce Grafana Cloud-only triage, cost, prediction, or alerting features. Cost metrics are disabled, and only the documented infrastructure namespaces have pod logs.
 
-OpenTelemetry pod logs are collected from `cert-manager`, `kube-system`, `metallb-system`, `monitoring`, and `traefik`. A separate Loki pipeline collects `arc-runners` logs locally only. Other application logs are not included. Kubernetes manifest collection continues to exclude Secret and ConfigMap resources.
+OpenTelemetry pod logs are collected from `cert-manager`, `kube-system`, `metallb-system`, `monitoring`, and `traefik`. A separate Loki pipeline collects `arc-runners`, `comiket-dev`, and `comiket-prod` logs locally only. Other application logs are not included. Kubernetes manifest collection continues to exclude Secret and ConfigMap resources.
 
 ## Provisioning and operations
 
 Create a local `terraform.tfvars` from `terraform.tfvars.example` and set the Proxmox API endpoint, SSH public keys, VM ID, node, address, and gateway. The `.tfvars` file and OpenTofu state are ignored by Git. Run `tofu init`, `tofu validate`, `tofu plan`, and `tofu apply` from `infrastructure/proxmox/observability-vm`.
 
-Cloud-init is a first-boot seed. OpenTofu ignores later changes to the VM's Cloud-init file reference so updating the uploaded snippet cannot recreate the VM, but Cloud-init will not rerun on an already initialized guest. For an existing VM, copy changed dashboard JSON files to `/opt/observability/dashboards`; Grafana's file provider reloads them within 30 seconds. Check `docker compose -f /opt/observability/compose.yaml logs grafana` if a dashboard is not provisioned. The persistent Docker volumes reside on the VM's Ceph RBD boot disk. Retention limits reduce growth but are not a backup; configure and verify a Proxmox/Ceph backup policy separately. Update the running Compose stack on the VM rather than expecting Cloud-init to rerun.
+Cloud-init is a first-boot seed. OpenTofu ignores later changes to the VM's Cloud-init file reference so updating the uploaded snippet cannot recreate the VM, but Cloud-init will not rerun on an already initialized guest. For an existing VM, copy changed dashboard JSON files to `/opt/observability/dashboards`; Grafana's file provider reloads them within 30 seconds. Update the running Compose stack and Loki configuration on the VM rather than expecting Cloud-init to rerun. Check `docker compose -f /opt/observability/compose.yaml logs grafana` if a dashboard is not provisioned. The persistent Docker volumes reside on the VM's Ceph RBD boot disk. Retention limits reduce growth but are not a backup; configure and verify a Proxmox/Ceph backup policy separately.
