@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: arc-runners-apps
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/NAKNAO-nnct/git-ops-k8s.git
+    targetRevision: main
+    path: bootstrap/argocd/applications
+    directory:
+      include: "arc-*.yaml"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: {}
