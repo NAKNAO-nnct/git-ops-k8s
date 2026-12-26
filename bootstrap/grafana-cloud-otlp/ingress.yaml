@@ -11,6 +11,7 @@ spec:
     kind: ClusterIssuer
   dnsNames:
     - collector.otlp.ingress.misosiru.uk
+    - alloy.otlp.ingress.misosiru.uk
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -36,9 +37,24 @@ spec:
       middlewares:
         - name: grafana-cloud-otlp-lan-only
       services:
-        - name: grafana-cloud-alloy-otlp
+        - name: opentelemetry-collector
           port: 4318
     - match: "Host(`collector.otlp.ingress.misosiru.uk`) && PathPrefix(`/opentelemetry.proto.collector.`)"
+      kind: Rule
+      middlewares:
+        - name: grafana-cloud-otlp-lan-only
+      services:
+        - name: opentelemetry-collector
+          port: 4317
+          scheme: h2c
+    - match: "Host(`alloy.otlp.ingress.misosiru.uk`) && PathPrefix(`/v1/`)"
+      kind: Rule
+      middlewares:
+        - name: grafana-cloud-otlp-lan-only
+      services:
+        - name: grafana-cloud-alloy-otlp
+          port: 4318
+    - match: "Host(`alloy.otlp.ingress.misosiru.uk`) && PathPrefix(`/opentelemetry.proto.collector.`)"
       kind: Rule
       middlewares:
         - name: grafana-cloud-otlp-lan-only

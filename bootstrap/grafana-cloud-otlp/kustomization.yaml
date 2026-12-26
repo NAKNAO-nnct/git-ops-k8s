@@ -3,3 +3,10 @@ kind: Kustomization
 namespace: monitoring
 resources:
   - ingress.yaml
+  - collector.yaml
+configMapGenerator:
+  - name: opentelemetry-collector-config
+    files:
+      - config.yaml=collector-config.yaml
+generatorOptions:
+  disableNameSuffixHash: true
