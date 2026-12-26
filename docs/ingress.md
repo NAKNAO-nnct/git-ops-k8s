@@ -8,7 +8,7 @@ The three Helm charts are pinned to Traefik `42.4.3`, MetalLB `0.16.2`, and cert
 
 One VIP is enough for the shared Traefik service, regardless of the number of Ingresses or hostnames. The user confirmed that `172.26.27.240`-`172.26.27.245` are available; this configuration uses only `172.26.27.240/32` so other addresses are not allocated automatically. The L2 advertisement is restricted to `eth0`, the K3s VM interface on `vmbr1`.
 
-The Traefik Service is `LoadBalancer` and receives the single reserved VIP from this pool.
+The Traefik Service is `LoadBalancer` and receives the single reserved VIP from this pool. It uses `externalTrafficPolicy: Local` to preserve client source IPs for Traefik IP allowlists; MetalLB advertises the VIP only from nodes with local Traefik endpoints.
 
 ## Install order
 
@@ -80,4 +80,4 @@ kubectl get clusterissuer
 kubectl -n mattermost get ingress,certificate
 ```
 
-Confirm the ClusterIssuers are `Ready`, the certificate is `Ready`, the Traefik Service has the reserved VIP, and an HTTPS request from `172.26.27.0/24` reaches Mattermost. The same hostname must resolve to the VIP on the LAN for direct LoadBalancer access; public DNS remains on the Cloudflare Tunnel.
+Confirm the ClusterIssuers are `Ready`, the certificate is `Ready`, the Traefik Service has the reserved VIP and `externalTrafficPolicy: Local`, and an HTTPS request from `172.26.27.0/24` reaches Mattermost. Verify that IP allowlists accept permitted client addresses and reject addresses outside the configured ranges. The same hostname must resolve to the VIP on the LAN for direct LoadBalancer access; public DNS remains on the Cloudflare Tunnel.
