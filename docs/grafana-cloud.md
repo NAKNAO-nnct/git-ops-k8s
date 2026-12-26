@@ -62,14 +62,7 @@ OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 
 For in-cluster gRPC, use port `4317` and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`. The internal Collector receiver is plaintext and does not authenticate individual workloads; any pod able to reach the Service can submit telemetry. Alloy's internal Service remains available at `grafana-cloud-alloy-otlp.monitoring.svc.cluster.local`.
 
-Apply the existing Alloy Application manifest to enable its automatic cleanup, and register the Collector Application once:
-
-```powershell
-kubectl apply -f bootstrap/argocd/applications/grafana-cloud-otlp.yaml
-kubectl apply -f bootstrap/argocd/applications/opentelemetry-collector.yaml
-```
-
-The Application tracks `main` and automatically syncs GitHub changes, prunes removed resources, and restores live drift. It creates the `opentelemetry` namespace and its own Grafana Cloud credential Secret. The External Secrets Operator and `aws-secrets` ClusterSecretStore must already be working. The existing `grafana-cloud-otlp` Application also auto-syncs and prunes the Alloy-only ingress resources from Git.
+The `argocd-self` Application registers and manages both OTLP Applications from `bootstrap/argocd/self-managed`. The Collector Application tracks `main`, automatically syncs GitHub changes, prunes removed resources, and restores live drift. It creates the `opentelemetry` namespace and its own Grafana Cloud credential Secret. The External Secrets Operator and `aws-secrets` ClusterSecretStore must already be working. The existing `grafana-cloud-otlp` Application also auto-syncs and prunes the Alloy-only ingress resources from Git.
 
 Verify the Collector and Alloy resources in their separate namespaces:
 

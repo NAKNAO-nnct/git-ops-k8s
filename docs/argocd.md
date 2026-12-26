@@ -30,7 +30,7 @@ Argo CD is managed by the `argocd-self` Application in `bootstrap/argocd/self-ma
 - Destination namespace: `argocd`
 - Enable automated sync and the `ServerSideApply=true` sync option.
 
-The source includes both the pinned official Argo CD manifest and the `argocd-self` Application itself, so Git remains the source of truth for the Application configuration. Pruning and self-healing are intentionally disabled. For future upgrades, review the release notes and update the version in `bootstrap/argocd/self-managed/kustomization.yaml`; the Application will sync the new manifest automatically. Versions remain explicitly pinned rather than tracking upstream `latest`.
+The source includes the pinned official Argo CD manifest, the `argocd-self` Application itself, and the Grafana Cloud OTLP child Applications, so Git remains the source of truth for these Application configurations. Pruning and self-healing for `argocd-self` are intentionally disabled. For future upgrades, review the release notes and update the version in `bootstrap/argocd/self-managed/kustomization.yaml`; the Application will sync the new manifest automatically. Versions remain explicitly pinned rather than tracking upstream `latest`.
 
 An Argo CD version update rolls out control-plane components. The UI/API may be briefly unavailable during the rollout, while managed workloads continue running.
 

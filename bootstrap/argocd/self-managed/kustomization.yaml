@@ -3,6 +3,8 @@ kind: Kustomization
 resources:
   - argocd-self.yaml
   - arc-runners-apps.yaml
+  - grafana-cloud-otlp.yaml
+  - opentelemetry-collector.yaml
   - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
 patches:
   - path: github-sso-config.yaml
