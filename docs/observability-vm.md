@@ -36,6 +36,8 @@ python3 infrastructure/proxmox/observability-vm/configure-loki-s3.py ubuntu@172.
 
 The script requires `aws`, `python3`, and `ssh` in WSL, and passwordless or interactive `sudo` access for the VM's `ubuntu` user. Use it after provisioning a new VM and whenever the S3 credentials are rotated. Loki stores its active index, cache, and compactor working data on the VM disk; log chunks and shipped indexes are stored in S3. Loki's 14-day retention remains authoritative; do not configure an S3 lifecycle rule that expires objects sooner.
 
+The initial switch did not migrate filesystem-backed logs. They may no longer be queryable; the obsolete local chunk directory was removed after S3 storage was verified.
+
 In Grafana, open **Explore**, select the **Loki** data source, then query by labels such as `{namespace="comiket-prod"}` or `{namespace="comiket-dev"}`. Use LogQL filters such as `{namespace="comiket-prod"} |= "error"` to search log content.
 
 Grafana provisions the `Kubernetes / Overview`, `Kubernetes / Workloads`, `Kubernetes / Nodes`, and `Kubernetes / All Jobs` dashboards from the files under `infrastructure/proxmox/observability-vm/files/dashboards`. The node dashboard covers readiness, CPU, memory, load, and filesystem usage; the jobs dashboard shows scrape target health, duration, and sample counts by job. The other dashboards cover pod health and restarts, namespace and pod resource usage, network traffic, persistent-volume usage, and the logs collected by the Alloy chart. These provide the core cluster and workload views, but do not reproduce Grafana Cloud-only triage, cost, prediction, or alerting features. Cost metrics are disabled, and only the documented infrastructure namespaces have pod logs.
