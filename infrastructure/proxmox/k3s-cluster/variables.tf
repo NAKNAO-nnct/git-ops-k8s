@@ -45,8 +45,14 @@ variable "snippet_node" {
 
 variable "vm_datastore" {
   type        = string
-  description = "Shared RBD datastore for VM boot disks and Cloud-init disks."
+  description = "Shared RBD datastore for worker boot disks and Cloud-init disks."
   default     = "ceph-pool"
+}
+
+variable "server_vm_datastore" {
+  type        = string
+  description = "Node-local datastore for K3s server boot disks."
+  default     = "local-lvm"
 }
 
 variable "image_datastore" {

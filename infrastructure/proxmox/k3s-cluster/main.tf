@@ -318,7 +318,7 @@ resource "proxmox_virtual_environment_vm" "k3s" {
   }
 
   disk {
-    datastore_id = var.vm_datastore
+    datastore_id = each.value.role == "server" ? var.server_vm_datastore : var.vm_datastore
     interface    = "virtio0"
     import_from  = proxmox_download_file.ubuntu_cloud_image.id
     size         = each.value.disk_gb
