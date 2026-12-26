@@ -40,7 +40,7 @@ Confirm the Alloy pods are Ready and the cluster appears as `proxmox-k3s` in Gra
 
 ## OTLP receivers
 
-The OpenTelemetry Collector Contrib deployment accepts OTLP/gRPC and OTLP/HTTP and forwards metrics, logs, and traces to the Grafana Cloud OTLP gateway. It reads the Grafana Cloud username and access-policy token from the existing `grafana-cloud-credentials` Secret; credentials are not stored in Git. Alloy remains exposed separately on its own host.
+The OpenTelemetry Collector Contrib deployment runs in the separate `opentelemetry` namespace, accepts OTLP/gRPC and OTLP/HTTP, and forwards metrics, logs, and traces to the Grafana Cloud OTLP gateway. Its ExternalSecret copies the Grafana Cloud username and access-policy token from AWS Parameter Store; credentials are not stored in Git. Alloy remains in the `monitoring` namespace and is exposed separately on its own host.
 
 The LAN Collector endpoint is `https://collector.otlp.ingress.misosiru.uk` on port 443. Traefik terminates TLS using cert-manager and allows source addresses only from `172.26.27.0/24`; Cloudflare Tunnel is not used. Configure an OpenTelemetry client with:
 
@@ -56,17 +56,26 @@ Alloy remains reachable at `https://alloy.otlp.ingress.misosiru.uk` with the sam
 Pods inside the cluster can use the Collector Service directly:
 
 ```text
-OTEL_EXPORTER_OTLP_ENDPOINT=http://opentelemetry-collector.monitoring.svc.cluster.local:4318
+OTEL_EXPORTER_OTLP_ENDPOINT=http://opentelemetry-collector.opentelemetry.svc.cluster.local:4318
 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 ```
 
 For in-cluster gRPC, use port `4317` and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`. The internal Collector receiver is plaintext and does not authenticate individual workloads; any pod able to reach the Service can submit telemetry. Alloy's internal Service remains available at `grafana-cloud-alloy-otlp.monitoring.svc.cluster.local`.
 
-After syncing `grafana-cloud` first and then `grafana-cloud-otlp`, verify both receiver Services, the Collector Deployment, IngressRoute, and certificate:
+Apply the existing Alloy Application manifest to enable its automatic cleanup, and register the Collector Application once:
 
 ```powershell
-kubectl -n monitoring get deployment opentelemetry-collector
-kubectl -n monitoring get service opentelemetry-collector
+kubectl apply -f bootstrap/argocd/applications/grafana-cloud-otlp.yaml
+kubectl apply -f bootstrap/argocd/applications/opentelemetry-collector.yaml
+```
+
+The Application tracks `main` and automatically syncs GitHub changes, prunes removed resources, and restores live drift. It creates the `opentelemetry` namespace and its own Grafana Cloud credential Secret. The External Secrets Operator and `aws-secrets` ClusterSecretStore must already be working. The existing `grafana-cloud-otlp` Application also auto-syncs and prunes the Alloy-only ingress resources from Git.
+
+Verify the Collector and Alloy resources in their separate namespaces:
+
+```powershell
+kubectl -n opentelemetry get deployment,service,externalsecret
+kubectl -n opentelemetry get ingressroute,middleware,certificate
 kubectl -n monitoring get service grafana-cloud-alloy-otlp
 kubectl -n monitoring get ingressroute,middleware,certificate
 ```

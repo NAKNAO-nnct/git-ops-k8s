@@ -68,7 +68,7 @@ For a DNS-01 dry run, temporarily use the `letsencrypt-cloudflare-staging` Clust
 
 The Cloudflare solver covers zones managed by the Cloudflare token. Sakura Cloud DNS delegation and its `ingress.internal.*` names are not configured here. The Cloudflare wildcard `*.ingress.misosiru.uk` is DNS-only and points to the private Traefik VIP `172.26.27.240`; `chat.ingress.misosiru.uk` is therefore a direct LAN route, not a public Cloudflare Tunnel route. During initial setup, keep the public Cloudflare Tunnel route pointed directly at Mattermost until the Ingress, certificate, and LoadBalancer path are verified. After verification, set its origin to `http://traefik.traefik.svc.cluster.local:80`; the existing public `chat.wantan.men` route uses this Traefik origin.
 
-The Grafana Cloud OTLP endpoints use Traefik and a DNS-01 certificate. `collector.otlp.ingress.misosiru.uk` routes OTLP/HTTP and OTLP/gRPC to an OpenTelemetry Collector Contrib deployment, while `alloy.otlp.ingress.misosiru.uk` keeps the Alloy receiver available. Both use HTTPS port 443 and restrict clients to `172.26.27.0/24`; receiver ports 4317 and 4318 are not directly exposed outside the cluster.
+The Grafana Cloud OTLP endpoints use Traefik and DNS-01 certificates. `collector.otlp.ingress.misosiru.uk` routes OTLP/HTTP and OTLP/gRPC to the OpenTelemetry Collector Contrib deployment in the separate `opentelemetry` namespace, managed by the auto-syncing `opentelemetry-collector` Argo CD Application. `alloy.otlp.ingress.misosiru.uk` keeps the Alloy receiver in `monitoring` available. Both use HTTPS port 443 and restrict clients to `172.26.27.0/24`; receiver ports 4317 and 4318 are not directly exposed outside the cluster.
 
 ## Verify
 

@@ -72,6 +72,7 @@ The expected parameter names are:
 | `cloudflare-tunnel/cloudflared` | `/homelab/kubernetes/cloudflare/tunnel-token` |
 | `mattermost/mattermost-db` | `/homelab/kubernetes/mattermost/postgres-password`, `/homelab/kubernetes/mattermost/database-password` |
 | `monitoring/grafana-cloud-credentials` | `/homelab/kubernetes/grafana-cloud/username`, `/homelab/kubernetes/grafana-cloud/password` |
+| `opentelemetry/grafana-cloud-credentials` | `/homelab/kubernetes/grafana-cloud/username`, `/homelab/kubernetes/grafana-cloud/password` |
 | `argocd/argocd-github-sso` | `/homelab/kubernetes/argocd/github-oauth-client-secret` |
 | `argocd/github-app-repo-creds-naknao-nnct` | `/homelab/kubernetes/argocd/github-app/app-id`, `/homelab/kubernetes/argocd/github-app/installation-id/NAKNAO-nnct`, `/homelab/kubernetes/argocd/github-app/private-key` |
 | `argocd/github-app-repo-creds-yamada-factory` | `/homelab/kubernetes/argocd/github-app/app-id`, `/homelab/kubernetes/argocd/github-app/installation-id/Yamada-Factory`, `/homelab/kubernetes/argocd/github-app/private-key` |
