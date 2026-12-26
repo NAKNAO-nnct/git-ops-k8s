@@ -9,7 +9,6 @@ spec:
     repoURL: https://github.com/actions/actions-runner-controller.git
     targetRevision: gha-runner-scale-set-0.15.1
     path: charts/gha-runner-scale-set-controller/crds
-    directory: {}
   destination:
     server: https://kubernetes.default.svc
     namespace: arc-systems
