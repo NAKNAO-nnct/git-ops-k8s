@@ -131,6 +131,13 @@ spec:
               - daemonset
             alloy:
               stabilityLevel: public-preview
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 512Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
         telemetryServices:
           kube-state-metrics:
             deploy: true
